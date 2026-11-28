@@ -1,0 +1,9 @@
+*.godot
+.godot/
+*.translation
+*.override
+*.import
+*.mono
+.cache/
+build/
+temp/
