@@ -1,0 +1,1 @@
+Read AGENTS.md and TASKS.md before work. Follow all repository rules. Read GAME_DESIGN.md for scope. Keep context bounded by working one task at a time. Update PROGRESS.md after each. Ask user before installs, external network operations or push. Never force push.
