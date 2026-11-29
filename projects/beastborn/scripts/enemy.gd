@@ -17,6 +17,7 @@ enum State {
 }
 
 const KNOCKBACK_DECAY := 820.0
+const HITSTOP_DURATION := 0.048
 
 const VARIANT_STATS := {
 	"undead_guard": {
@@ -170,27 +171,17 @@ var state_timer := 0.0
 var attack_cooldown_timer := 0.0
 var invulnerability_timer := 0.0
 var hit_flash_timer := 0.0
+var hitstop_timer := 0.0
 var knockback_velocity := Vector2.ZERO
 var is_dead := false
 var _attack_applied := false
 var _aggroed := false
 var _anim_time := 0.0
+var _move_ratio := 0.0
 
 @onready var shadow: Polygon2D = $Shadow
 @onready var silhouette: Node2D = $Silhouette
-@onready var humanoid_visuals: Node2D = get_node_or_null("Silhouette/HumanoidVisuals")
-@onready var bat_visuals: Node2D = get_node_or_null("Silhouette/BatVisuals")
-@onready var bat_left_wing: Polygon2D = get_node_or_null("Silhouette/BatVisuals/LeftWing")
-@onready var bat_right_wing: Polygon2D = get_node_or_null("Silhouette/BatVisuals/RightWing")
-@onready var body_poly: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/Body")
-@onready var armor_poly: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/Armor")
-@onready var head_poly: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/Head")
-@onready var helm_crest: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/HelmCrest")
-@onready var boss_crown: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/BossCrown")
-@onready var weapon_pivot: Node2D = get_node_or_null("Silhouette/HumanoidVisuals/WeaponPivot")
-@onready var weapon_poly: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/WeaponPivot/Weapon")
-@onready var telegraph_marker: Polygon2D = $Silhouette/TelegraphMarker
-@onready var slash_arc: Polygon2D = $Silhouette/SlashArc
+@onready var rig: Node2D = get_node_or_null("Silhouette/Rig")
 
 
 func _ready() -> void:
@@ -220,59 +211,48 @@ func apply_variant(variant_name: String) -> void:
 	is_flying = cfg["is_flying"]
 	hover_height = cfg["hover_height"]
 
-	if silhouette != null:
-		var s: float = cfg["visual_scale"]
-		silhouette.scale = Vector2(facing * s, s)
-		if shadow != null:
-			var shadow_s: float = s * (0.72 if is_flying else 1.0)
-			shadow.scale = Vector2(shadow_s, shadow_s)
-		if humanoid_visuals != null:
-			humanoid_visuals.visible = not is_flying
-		if bat_visuals != null:
-			bat_visuals.visible = is_flying
-		if body_poly != null:
-			body_poly.color = cfg["skin_color"]
-		if armor_poly != null:
-			armor_poly.color = cfg["armor_color"]
-		if head_poly != null:
-			head_poly.color = cfg["skin_color"].lightened(0.08)
-		if helm_crest != null:
-			helm_crest.visible = (variant == "undead_guard")
-		if boss_crown != null:
-			boss_crown.visible = is_boss
-		if weapon_poly != null:
-			weapon_poly.color = cfg["weapon_color"]
-		if telegraph_marker != null:
-			telegraph_marker.color = cfg["accent_color"].lightened(0.28)
-			telegraph_marker.position = Vector2(0.0, 42.0 if is_flying else 0.0)
-		if slash_arc != null:
-			slash_arc.color = Color(0.92, 0.28, 0.26, 0.78) if is_flying else Color(0.95, 0.72, 0.36, 0.75)
-	_update_visuals()
+	var s: float = cfg["visual_scale"]
+	if shadow != null:
+		var shadow_s: float = s * (0.72 if is_flying else 1.0)
+		shadow.scale = Vector2(shadow_s, shadow_s)
+	if rig != null and rig.has_method("configure"):
+		rig.configure(is_flying, is_boss, s)
+	_update_visuals(0.0)
 
 
 func _physics_process(delta: float) -> void:
+	if hitstop_timer > 0.0:
+		hitstop_timer = maxf(hitstop_timer - delta, 0.0)
+		if hit_flash_timer > 0.0:
+			hit_flash_timer = maxf(hit_flash_timer - delta, 0.0)
+		_update_visuals(0.0)
+		return
+
 	_anim_time += delta
 	_update_timers(delta)
 
 	if is_dead or state == State.DEAD:
 		velocity = knockback_velocity
+		_move_ratio = 0.0
 		move_and_slide()
 		_clamp_to_bounds()
-		_update_visuals()
+		_update_visuals(delta)
 		return
 
 	if not _is_arena_playing():
 		velocity = Vector2.ZERO
-		_update_visuals()
+		_move_ratio = 0.0
+		_update_visuals(delta)
 		return
 
 	var target := _find_player()
 	if target == null or target.get("is_dead"):
 		state = State.IDLE
 		velocity = knockback_velocity
+		_move_ratio = 0.0
 		move_and_slide()
 		_clamp_to_bounds()
-		_update_visuals()
+		_update_visuals(delta)
 		return
 
 	match state:
@@ -282,15 +262,18 @@ func _physics_process(delta: float) -> void:
 				_aggroed = true
 				state = State.APPROACH
 			velocity = knockback_velocity
+			_move_ratio = 0.0
 		State.APPROACH:
 			_process_approach(target)
 		State.TELEGRAPH:
 			velocity = knockback_velocity
+			_move_ratio = 0.0
 			state_timer -= delta
 			if state_timer <= 0.0:
 				_enter_attack()
 		State.ATTACK:
 			velocity = knockback_velocity
+			_move_ratio = 0.0
 			if not _attack_applied:
 				_try_hit_player(target)
 			state_timer -= delta
@@ -298,6 +281,7 @@ func _physics_process(delta: float) -> void:
 				_enter_recover()
 		State.RECOVER:
 			velocity = knockback_velocity
+			_move_ratio = 0.0
 			state_timer -= delta
 			if state_timer <= 0.0:
 				attack_cooldown_timer = attack_cooldown
@@ -305,7 +289,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_clamp_to_bounds()
-	_update_visuals()
+	_update_visuals(delta)
 
 
 func is_target_in_attack_range(target: Node2D) -> bool:
@@ -344,7 +328,10 @@ func take_damage(amount: int, knockback_x: float = 0.0) -> bool:
 	health = maxi(health - amount, 0)
 	invulnerability_timer = invulnerability_duration
 	hit_flash_timer = 0.14
+	hitstop_timer = HITSTOP_DURATION
 	knockback_velocity = Vector2(knockback_x * knockback_resistance, 0.0)
+	if rig != null and rig.has_method("trigger_hurt"):
+		rig.trigger_hurt()
 	health_changed.emit(health, max_health)
 	damaged.emit(amount, health, max_health)
 
@@ -352,7 +339,7 @@ func take_damage(amount: int, knockback_x: float = 0.0) -> bool:
 		_die()
 
 	queue_redraw()
-	_update_visuals()
+	_update_visuals(0.0)
 	return true
 
 
@@ -363,6 +350,7 @@ func _process_approach(target: Node2D) -> void:
 
 	if attack_cooldown_timer <= 0.0 and is_target_in_attack_range(target):
 		velocity = knockback_velocity
+		_move_ratio = 0.0
 		start_telegraph()
 		return
 
@@ -377,8 +365,10 @@ func _process_approach(target: Node2D) -> void:
 		if is_flying:
 			speed_vec.y += sin(_anim_time * 5.2) * 32.0
 		velocity = speed_vec + knockback_velocity
+		_move_ratio = 1.0
 	else:
 		velocity = knockback_velocity
+		_move_ratio = 0.0
 
 
 func _enter_attack() -> void:
@@ -387,8 +377,10 @@ func _enter_attack() -> void:
 	state = State.ATTACK
 	state_timer = attack_duration
 	_attack_applied = false
+	if rig != null and rig.has_method("trigger_attack"):
+		rig.trigger_attack()
 	attack_started.emit(self)
-	_update_visuals()
+	_update_visuals(0.0)
 
 
 func _try_hit_player(target: Node2D) -> void:
@@ -418,6 +410,8 @@ func _die() -> void:
 	state = State.DEAD
 	state_timer = 0.0
 	_attack_applied = true
+	if rig != null and rig.has_method("trigger_death"):
+		rig.trigger_death()
 	died.emit(self)
 
 
@@ -455,57 +449,60 @@ func _clamp_to_bounds() -> void:
 		position = position.clamp(ground_bounds.position, ground_bounds.end)
 
 
-func _update_visuals() -> void:
+func _state_name() -> String:
+	match state:
+		State.APPROACH:
+			return "approach"
+		State.TELEGRAPH:
+			return "telegraph"
+		State.ATTACK:
+			return "attack"
+		State.RECOVER:
+			return "recover"
+		State.DEAD:
+			return "dead"
+		_:
+			return "idle"
+
+
+func _state_norm() -> float:
+	match state:
+		State.TELEGRAPH:
+			return clampf(1.0 - state_timer / maxf(telegraph_duration, 0.001), 0.0, 1.0)
+		State.ATTACK:
+			return clampf(1.0 - state_timer / maxf(attack_duration, 0.001), 0.0, 1.0)
+		State.RECOVER:
+			return clampf(1.0 - state_timer / maxf(recover_duration, 0.001), 0.0, 1.0)
+		_:
+			return 0.0
+
+
+func _update_visuals(delta: float = 0.0) -> void:
 	if silhouette == null:
 		return
-	var visual_scale: float = VARIANT_STATS.get(variant, VARIANT_STATS["undead_guard"])["visual_scale"]
-	silhouette.scale = Vector2(facing * visual_scale, visual_scale)
+	silhouette.scale = Vector2.ONE
+	silhouette.rotation_degrees = 0.0
+	silhouette.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	if is_dead or state == State.DEAD:
 		silhouette.position.y = 0.0
-		silhouette.rotation_degrees = -88.0 * facing
-		silhouette.modulate = Color(0.45, 0.42, 0.46, 0.72)
+	elif is_flying:
+		var swoop_drop := 18.0 if (state == State.ATTACK or state == State.TELEGRAPH) else 0.0
+		var bob := sin(_anim_time * 9.0) * 6.5
+		silhouette.position.y = -(hover_height - swoop_drop) + bob
 	else:
-		silhouette.rotation_degrees = 0.0
-		if is_flying:
-			var swoop_drop := 18.0 if (state == State.ATTACK or state == State.TELEGRAPH) else 0.0
-			var bob := sin(_anim_time * 9.0) * 6.5
-			silhouette.position.y = -(hover_height - swoop_drop) + bob
-			var flap := sin(_anim_time * 18.0) * 26.0
-			if state == State.TELEGRAPH:
-				flap = -34.0
-			elif state == State.ATTACK:
-				flap = 28.0
-			if bat_left_wing != null:
-				bat_left_wing.rotation_degrees = flap
-			if bat_right_wing != null:
-				bat_right_wing.rotation_degrees = -flap
-		else:
-			silhouette.position.y = 0.0
+		silhouette.position.y = 0.0
 
-		if hit_flash_timer > 0.0:
-			silhouette.modulate = Color(1.5, 0.85, 0.85, 1.0)
-		elif state == State.TELEGRAPH:
-			var pulse := 1.0 + 0.25 * sin(state_timer * 24.0)
-			silhouette.modulate = Color(1.26 * pulse, 0.78, 0.72, 1.0)
-		else:
-			silhouette.modulate = Color(1.0, 1.0, 1.0, 1.0)
-
-	if weapon_pivot != null:
-		match state:
-			State.TELEGRAPH:
-				weapon_pivot.rotation_degrees = -68.0
-			State.ATTACK:
-				weapon_pivot.rotation_degrees = 55.0
-			State.RECOVER:
-				weapon_pivot.rotation_degrees = 24.0
-			_:
-				weapon_pivot.rotation_degrees = -14.0
-
-	if telegraph_marker != null:
-		telegraph_marker.visible = (state == State.TELEGRAPH and not is_dead)
-	if slash_arc != null:
-		slash_arc.visible = (state == State.ATTACK and not is_dead)
+	if rig != null and rig.has_method("sync_state"):
+		rig.sync_state(
+			delta,
+			facing,
+			_state_name(),
+			_move_ratio,
+			_state_norm(),
+			hit_flash_timer,
+			is_dead or state == State.DEAD
+		)
 
 
 func _draw() -> void:
