@@ -23,10 +23,11 @@ const ATTACK_RANGE := 94.0
 const BEAST_ATTACK_RANGE := 108.0
 const ATTACK_DEPTH_TOLERANCE := 38.0
 const ATTACK_REAR_OVERLAP := 12.0
-const ATTACK_DURATION := 0.22
-const ATTACK_ACTIVE_START := 0.04
-const ATTACK_ACTIVE_END := 0.16
-const ATTACK_COOLDOWN := 0.38
+const ATTACK_DURATION := 0.26
+const ATTACK_ACTIVE_START := 0.05
+const ATTACK_ACTIVE_END := 0.18
+const ATTACK_COOLDOWN := 0.36
+const ATTACK_COMBO_WINDOW := 0.72
 const ATTACK_KNOCKBACK := 220.0
 const BEAST_ATTACK_KNOCKBACK := 280.0
 const INVULNERABILITY_DURATION := 0.65
@@ -57,10 +58,13 @@ var hit_flash_timer := 0.0
 var knockback_velocity := Vector2.ZERO
 var _hit_targets: Dictionary = {}
 var _footstep_timer := 0.0
+var _combo_alt := false
+var _combo_timer := 0.0
+var _move_ratio := 0.0
 
+@onready var shadow: Polygon2D = get_node_or_null("Shadow")
 @onready var silhouette: Node2D = $Silhouette
-@onready var sword_pivot: Node2D = get_node_or_null("Silhouette/SwordPivot")
-@onready var slash_arc: Polygon2D = get_node_or_null("Silhouette/SlashArc")
+@onready var rig: Node2D = get_node_or_null("Silhouette/Rig")
 @onready var beast_overlay: Node2D = get_node_or_null("Silhouette/BeastOverlay")
 
 
@@ -89,18 +93,24 @@ func reset_for_new_run(spawn_pos: Vector2, bounds: Rect2) -> void:
 	knockback_velocity = Vector2.ZERO
 	velocity = Vector2.ZERO
 	_hit_targets.clear()
+	_combo_alt = false
+	_combo_timer = 0.0
+	_move_ratio = 0.0
 	if silhouette != null:
 		silhouette.position.y = 0.0
+	if rig != null and rig.has_method("reset_visuals"):
+		rig.reset_visuals()
 	health_changed.emit(health, max_health)
 	orbs_changed.emit(orbs, ORBS_REQUIRED)
 	beast_mode_changed.emit(false, 0.0)
-	_update_visuals()
+	_update_visuals(0.0)
 
 
 func _physics_process(delta: float) -> void:
 	if not _is_arena_playing():
 		velocity = Vector2.ZERO
-		_update_visuals()
+		_move_ratio = 0.0
+		_update_visuals(delta)
 		return
 
 	_update_timers(delta)
@@ -110,7 +120,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_clamp_to_bounds()
 		_update_jump(delta, false)
-		_update_visuals()
+		_move_ratio = 0.0
+		_update_visuals(delta)
 		return
 
 	if Input.is_action_just_pressed("transform"):
@@ -131,9 +142,13 @@ func _physics_process(delta: float) -> void:
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if not is_zero_approx(direction.x):
 			facing = signf(direction.x)
+	_move_ratio = clampf(direction.length(), 0.0, 1.0)
 
 	var move_speed := SPEED * (BEAST_SPEED_MULTIPLIER if is_beast_mode else 1.0)
-	velocity = direction * move_speed + knockback_velocity
+	var attack_lunge := Vector2.ZERO
+	if is_attacking and attack_elapsed >= ATTACK_ACTIVE_START and attack_elapsed <= ATTACK_ACTIVE_END:
+		attack_lunge = Vector2(facing * 72.0, 0.0)
+	velocity = direction * move_speed + attack_lunge + knockback_velocity
 	move_and_slide()
 	_clamp_to_bounds()
 	_update_jump(delta, not is_attacking)
@@ -142,9 +157,11 @@ func _physics_process(delta: float) -> void:
 		if _footstep_timer <= 0.0:
 			_footstep_timer = 0.28
 			footstep.emit()
+			if rig != null and rig.has_method("trigger_footstep"):
+				rig.trigger_footstep()
 	else:
 		_footstep_timer = minf(_footstep_timer, 0.06)
-	_update_visuals()
+	_update_visuals(delta)
 
 
 func can_attack() -> bool:
@@ -154,12 +171,19 @@ func can_attack() -> bool:
 func try_attack() -> bool:
 	if not can_attack():
 		return false
+	if _combo_timer > 0.0:
+		_combo_alt = not _combo_alt
+	else:
+		_combo_alt = false
+	_combo_timer = ATTACK_COMBO_WINDOW
 	is_attacking = true
 	attack_elapsed = 0.0
 	attack_cooldown_timer = ATTACK_COOLDOWN
 	_hit_targets.clear()
+	if rig != null and rig.has_method("trigger_attack"):
+		rig.trigger_attack(_combo_alt)
 	attack_started.emit()
-	_update_visuals()
+	_update_visuals(0.0)
 	return true
 
 
@@ -225,13 +249,15 @@ func take_damage(amount: int, knockback_x: float = 0.0) -> bool:
 	invulnerability_timer = INVULNERABILITY_DURATION
 	hit_flash_timer = 0.14
 	knockback_velocity = Vector2(knockback_x, 0.0)
+	if rig != null and rig.has_method("trigger_hurt"):
+		rig.trigger_hurt()
 	health_changed.emit(health, max_health)
 	damaged.emit(amount, health, max_health)
 
 	if health <= 0:
 		_die()
 
-	_update_visuals()
+	_update_visuals(0.0)
 	return true
 
 
@@ -279,6 +305,8 @@ func _die() -> void:
 func _update_timers(delta: float) -> void:
 	if attack_cooldown_timer > 0.0:
 		attack_cooldown_timer = maxf(attack_cooldown_timer - delta, 0.0)
+	if _combo_timer > 0.0:
+		_combo_timer = maxf(_combo_timer - delta, 0.0)
 	if invulnerability_timer > 0.0:
 		invulnerability_timer = maxf(invulnerability_timer - delta, 0.0)
 	if hit_flash_timer > 0.0:
@@ -298,12 +326,16 @@ func _update_jump(delta: float, allow_jump_input: bool) -> void:
 	if allow_jump_input and Input.is_action_just_pressed("jump") and is_zero_approx(jump_height):
 		jump_speed = JUMP_SPEED
 		jumped.emit()
+		if rig != null and rig.has_method("trigger_jump"):
+			rig.trigger_jump()
 	if jump_speed != 0.0 or jump_height > 0.0:
 		jump_height = maxf(jump_height + jump_speed * delta, 0.0)
 		jump_speed = jump_speed - JUMP_GRAVITY * delta if jump_height > 0.0 else 0.0
 		silhouette.position.y = -jump_height
 		if was_airborne and is_zero_approx(jump_height):
 			landed.emit()
+			if rig != null and rig.has_method("trigger_land"):
+				rig.trigger_land()
 
 
 func _clamp_to_bounds() -> void:
@@ -311,41 +343,33 @@ func _clamp_to_bounds() -> void:
 		position = position.clamp(ground_bounds.position, ground_bounds.end)
 
 
-func _update_visuals() -> void:
+func _update_visuals(delta: float = 0.0) -> void:
 	if silhouette == null:
 		return
 	var visual_scale := 1.10 if is_beast_mode else 1.0
-	silhouette.scale = Vector2(facing * visual_scale, visual_scale)
+	if shadow != null:
+		var air_shrink := clampf(1.0 - jump_height / 240.0, 0.52, 1.0)
+		shadow.scale = Vector2(air_shrink * visual_scale, air_shrink * visual_scale)
 
 	if beast_overlay != null:
 		beast_overlay.visible = is_beast_mode and not is_dead
+		beast_overlay.scale = Vector2(facing * visual_scale, visual_scale)
 
-	if is_dead:
-		silhouette.rotation_degrees = -88.0 * facing
-		silhouette.modulate = Color(0.55, 0.45, 0.45, 0.85)
-	else:
+	if rig != null and rig.has_method("sync_state"):
+		silhouette.scale = Vector2.ONE
 		silhouette.rotation_degrees = 0.0
-		if hit_flash_timer > 0.0:
-			silhouette.modulate = Color(1.4, 0.7, 0.7, 1.0)
-		elif invulnerability_timer > 0.0:
-			var blink := fmod(invulnerability_timer * 18.0, 2.0) < 1.0
-			var base_tint := Color(1.18, 0.88, 0.68, 1.0) if is_beast_mode else Color(1.0, 1.0, 1.0, 1.0)
-			silhouette.modulate = Color(base_tint.r, base_tint.g, base_tint.b, 0.55 if blink else 0.95)
-		elif is_beast_mode:
-			silhouette.modulate = Color(1.18, 0.88, 0.68, 1.0)
-		else:
-			silhouette.modulate = Color(1.0, 1.0, 1.0, 1.0)
-
-	var active_swing := is_attacking and attack_elapsed >= ATTACK_ACTIVE_START and attack_elapsed <= ATTACK_ACTIVE_END
-	if sword_pivot != null:
-		if is_dead:
-			sword_pivot.rotation_degrees = 15.0
-		elif active_swing:
-			sword_pivot.rotation_degrees = 52.0
-		elif is_attacking:
-			sword_pivot.rotation_degrees = -35.0
-		else:
-			sword_pivot.rotation_degrees = -12.0
-	if slash_arc != null:
-		slash_arc.visible = active_swing and not is_dead
-		slash_arc.color = Color(1.0, 0.52, 0.22, 0.88) if is_beast_mode else Color(0.95, 0.96, 0.85, 0.78)
+		silhouette.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		rig.sync_state(
+			delta,
+			facing,
+			_move_ratio,
+			jump_height,
+			jump_speed,
+			is_attacking,
+			attack_elapsed,
+			ATTACK_DURATION,
+			hit_flash_timer,
+			invulnerability_timer,
+			is_dead,
+			is_beast_mode
+		)
