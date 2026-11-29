@@ -16,10 +16,17 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline
 .skip-link { position: fixed; z-index: 9; top: 12px; left: 12px; padding: .7rem 1rem; background: #161329; transform: translateY(-160%); }
 .skip-link:focus { transform: none; }
 .site-header { background: #161329; border-bottom: 1px solid #ffffff20; }
-.header-inner, .site-footer { max-width: 84rem; margin-inline: auto; padding: 1rem clamp(1rem, 5vw, 4.8rem); display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
-.wordmark { display: inline-flex; align-items: center; flex-shrink: 0; }
-.brand-logo { display: block; width: 4.5rem; height: 4.5rem; border-radius: .45rem; }
-.site-footer .brand-logo { width: 3.25rem; height: 3.25rem; }
+.header-inner, .site-footer { max-width: 84rem; margin-inline: auto; padding: .75rem clamp(1rem, 5vw, 4.8rem); display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+.wordmark { display: inline-flex; gap: .65rem; align-items: center; flex-shrink: 0; text-decoration: none; }
+.brand-emblem {
+  width: 2.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url("assets/stellax-games-logo.png") center 11% / 163% no-repeat;
+  box-shadow: 0 0 0 1px #a4deed34, 0 0 1.25rem #53b0fd27;
+}
+.brand-name { color: var(--cream); font-size: .92rem; font-weight: 900; letter-spacing: .13em; text-transform: uppercase; white-space: nowrap; }
+.brand-name span { color: var(--mint); }
 nav { display: flex; gap: clamp(.75rem, 3vw, 2.25rem); }
 nav a { color: var(--muted); text-decoration: none; font-weight: bold; font-size: .9rem; }
 nav a:hover { color: var(--gold); }
@@ -30,9 +37,21 @@ nav a:hover { color: var(--gold); }
 .night-scene { background: radial-gradient(ellipse at 31% 25%, #984485, #372447 55%, #141326); }
 .day-scene { background: radial-gradient(ellipse at 64% 38%, #ffe3a2 0, #8bd3bc 39%, #2f7978 74%, #20414e); }
 .hero-veil { z-index: -1; background: radial-gradient(ellipse at center, #1a1334ed 3%, #211733c4 29%, #1a14355c 61%, #13102421 82%), linear-gradient(0deg, #161329 0%, #1613290a 33%, transparent); }
-.world-art { position: absolute; inset: -22px 0; display: block; width: 100%; height: calc(100% + 44px); transform: translateY(var(--drift, 0px)); }
+.hero-atmosphere {
+  position: absolute;
+  z-index: -1;
+  inset: -30% 0;
+  background:
+    radial-gradient(ellipse at 13% 32%, #f7a05f3d, transparent 30%),
+    radial-gradient(ellipse at 86% 56%, #95ddc848, transparent 35%);
+  pointer-events: none;
+}
+[data-parallax] { translate: 0 var(--parallax-y, 0px); }
+.world-art { position: absolute; display: block; width: 100%; }
+.castle-art { inset: -22% 0; height: 144%; }
+.stella-art { inset: 0; height: 100%; }
 .castle-art { object-fit: cover; object-position: 53% 55%; }
-.stella-art { object-fit: contain; object-position: 77% 54%; padding: 2rem clamp(.4rem, 4vw, 3rem); filter: drop-shadow(0 1rem 1.2rem #182d4d8c); }
+.stella-art { object-fit: contain; object-position: 77% 54%; padding: 1.25rem clamp(.4rem, 4vw, 3rem); filter: drop-shadow(0 1rem 1.2rem #182d4d8c); }
 .hero-content { max-width: 48rem; }
 .eyebrow { font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 900; margin: 0; }
 .hero-kicker { display: flex; align-items: center; justify-content: center; gap: .75rem; color: #ffe09e; }
@@ -65,7 +84,8 @@ h2 { font-size: clamp(2.8rem, 7vw, 5.3rem); letter-spacing: -.055em; line-height
 .concept-grid a { display: block; }
 .concept-grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .35rem; }
 .concept-grid figcaption { margin-top: .35rem; color: var(--muted); font-size: .85rem; }
-.game-capture img { object-fit: cover; }
+.game-capture img { position: absolute; inset: -15% 0; height: 130%; object-fit: cover; }
+.character-portrait img { position: relative; }
 .character-portrait { aspect-ratio: 16 / 9; padding: .85rem 1rem; }
 .character-portrait img { object-fit: contain; filter: drop-shadow(0 .65rem .75rem #18374c75); }
 .intro-excerpts { display: grid; grid-template-columns: clamp(2.65rem, 6vw, 4rem) 1fr; gap: clamp(.55rem, 2vw, 1rem); margin-top: 1.5rem; padding: 1rem; border: 1px solid #a8efc95c; border-radius: .7rem; background: #203f43; }
@@ -96,5 +116,5 @@ summary { color: var(--gold); font-weight: bold; cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .world-art { transform: none; }
+  [data-parallax] { translate: none; }
 }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#161329">
-  <meta name="description" content="Stellax Games is an independent game studio. Explore two worlds in development: Beastborne and Fellwell Island.">
+  <meta name="description" content="Stellax Games is a family-run game development studio. Explore two worlds in development: Beastborne and Fellwell Island.">
   <title>Stellax Games</title>
   <link rel="icon" type="image/png" href="assets/stellax-games-logo.png">
   <link rel="stylesheet" href="style.css">
@@ -14,7 +14,7 @@
   <a class="skip-link" href="#games">Skip to games</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="wordmark" href="#top" aria-label="Stellax Games home"><img class="brand-logo" src="assets/stellax-games-logo.png" alt="" width="256" height="256"></a>
+      <a class="wordmark" href="#top" aria-label="Stellax Games home"><span class="brand-emblem" aria-hidden="true"></span><span class="brand-name">Stellax <span>Games</span></span></a>
       <nav aria-label="Main navigation">
         <a href="#beastborne">Beastborne</a>
         <a href="#fellwell">Fellwell Island</a>
@@ -24,16 +24,17 @@
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-art" aria-hidden="true">
-        <div class="hero-scene night-scene" data-scene>
-          <img class="world-art castle-art" src="assets/beastborne-siege.jpg" alt="" width="1440" height="810" fetchpriority="high">
+        <div class="hero-scene night-scene">
+          <img class="world-art castle-art" data-parallax=".24" src="assets/beastborne-siege.jpg" alt="" width="1440" height="810" fetchpriority="high">
         </div>
-        <div class="hero-scene day-scene" data-scene>
-          <img class="world-art stella-art" src="assets/stella-and-lemon.png" alt="">
+        <div class="hero-scene day-scene">
+          <img class="world-art stella-art" data-parallax=".10" src="assets/stella-holding-lemon.png" width="640" height="960" alt="">
         </div>
       </div>
+      <div class="hero-atmosphere" data-parallax=".32" aria-hidden="true"></div>
       <div class="hero-veil"></div>
       <div class="hero-content">
-        <p class="eyebrow hero-kicker"><span></span> Independent game studio <span></span></p>
+        <p class="eyebrow hero-kicker"><span></span> Family-run game development studio <span></span></p>
         <h1 id="hero-title">Worlds in<br>the <em>making.</em></h1>
         <p class="hero-lede">A kingdom under eternal night. An island with a secret. Two new adventures from Stellax Games.</p>
         <a class="button" href="#games">Explore our games</a>
@@ -49,7 +50,7 @@
       <div class="game-grid">
         <article id="beastborne" class="game game-night" aria-labelledby="beastborne-title">
           <figure class="game-art game-capture">
-            <img src="assets/beastborne-siege.jpg" alt="A sword fight in a torchlit village beneath a moonlit castle" width="1440" height="810" loading="lazy">
+            <img data-parallax=".13" src="assets/beastborne-siege.jpg" alt="A sword fight in a torchlit village beneath a moonlit castle" width="1440" height="810" loading="lazy">
             <figcaption>Combat concept art</figcaption>
           </figure>
           <div class="game-body">
@@ -82,7 +83,7 @@
         </article>
         <article id="fellwell" class="game game-day" aria-labelledby="fellwell-title">
           <div class="game-art day-scene character-portrait">
-            <img src="assets/stella-and-lemon.png" alt="Stella holding her toy dog Lemon" loading="lazy">
+            <img data-parallax=".09" src="assets/stella-holding-lemon.png" width="640" height="960" alt="Stella holding her toy dog Lemon" loading="lazy">
           </div>
           <div class="game-body">
             <p class="eyebrow game-genre">Family point-and-click adventure</p>
@@ -114,7 +115,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <a class="wordmark" href="#top" aria-label="Stellax Games, back to top"><img class="brand-logo" src="assets/stellax-games-logo.png" alt="" width="256" height="256"></a>
+    <a class="wordmark" href="#top" aria-label="Stellax Games, back to top"><span class="brand-emblem" aria-hidden="true"></span><span class="brand-name">Stellax <span>Games</span></span></a>
     <small>© Stellax Games</small>
   </footer>
 </body>
