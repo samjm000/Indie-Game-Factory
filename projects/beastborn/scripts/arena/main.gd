@@ -4,6 +4,7 @@ signal game_state_changed(new_state: int)
 signal key_state_changed(has_key: bool)
 signal gate_locked_feedback(message: String)
 signal level_stats_changed(kills: int, total_enemies: int)
+signal room_changed(room_id: String, room_title: String)
 
 enum GameState {
 	TITLE,
@@ -18,9 +19,9 @@ const LevelData := preload("res://scripts/level1_data.gd")
 const EnemyScene := preload("res://scenes/enemy.tscn")
 const CastleKeyScript := preload("res://scripts/castle_key.gd")
 const ExitGateScript := preload("res://scripts/exit_gate.gd")
+const CastleDoorScript := preload("res://scripts/castle_door.gd")
 const SfxManagerScript := preload("res://scripts/sfx_manager.gd")
 
-const STREET_WIDTH := LevelData.CORRIDOR_WIDTH
 const CAMERA_HEIGHT := LevelData.CAMERA_HEIGHT
 const PLAYER_SPAWN := LevelData.PLAYER_SPAWN
 const WALKABLE_STREET := LevelData.WALKABLE_BOUNDS
@@ -32,8 +33,12 @@ const LOCKED_GATE_BOUNDS := Rect2(
 )
 
 var game_state: GameState = GameState.TITLE
+var current_room_id: String = LevelData.START_ROOM_ID
+var current_room_width: float = LevelData.CORRIDOR_WIDTH
 var has_key := false
 var level_enemies: Array[CharacterBody2D] = []
+var room_doors: Array[Node2D] = []
+var _slain_enemy_ids: Dictionary = {}
 var total_kills := 0
 var castle_key: Node2D = null
 var exit_gate: Node2D = null
@@ -44,6 +49,9 @@ var shake_duration := 0.0
 var shake_strength := 0.0
 var _shake_phase := 0.0
 var _locked_feedback_cooldown := 0.0
+var _door_transition_cooldown := 0.0
+var _fade_alpha := 0.0
+var _fade_rect: ColorRect = null
 
 @onready var actors: Node2D = $Actors
 @onready var player: Player = $Actors/Player
@@ -74,9 +82,10 @@ func _ready() -> void:
 		player.beast_mode_changed.connect(_on_player_beast_mode_changed)
 
 	_ensure_sfx()
+	_ensure_fade_layer()
 	_ensure_interactables()
 	_apply_level_capabilities()
-	_spawn_level_entities()
+	_load_room(LevelData.START_ROOM_ID, PLAYER_SPAWN, false)
 
 	if hud != null and hud.has_method("bind"):
 		hud.bind(self, player)
@@ -90,6 +99,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _locked_feedback_cooldown > 0.0:
 		_locked_feedback_cooldown = maxf(_locked_feedback_cooldown - delta, 0.0)
+	if _door_transition_cooldown > 0.0:
+		_door_transition_cooldown = maxf(_door_transition_cooldown - delta, 0.0)
 
 	match game_state:
 		GameState.TITLE:
@@ -108,6 +119,11 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	_update_camera()
 	_update_camera_shake(delta)
+	if _fade_alpha > 0.0:
+		_fade_alpha = maxf(_fade_alpha - delta * 3.8, 0.0)
+		if _fade_rect != null:
+			_fade_rect.color = Color(0.02, 0.015, 0.04, _fade_alpha)
+			_fade_rect.visible = _fade_alpha > 0.01
 
 
 func is_playing() -> bool:
@@ -128,12 +144,31 @@ func begin_level() -> void:
 	_set_game_state(GameState.PLAYING)
 
 
+func enter_room(room_id: String, spawn_pos: Vector2) -> bool:
+	if _door_transition_cooldown > 0.0 or not LevelData.ROOMS.has(room_id):
+		return false
+	_door_transition_cooldown = 0.25
+	_play_sfx("door_creak", 0.94, 1.06)
+	_fade_alpha = 0.85
+	if _fade_rect != null:
+		_fade_rect.visible = true
+		_fade_rect.color = Color(0.02, 0.015, 0.04, _fade_alpha)
+	_load_room(room_id, spawn_pos, true)
+	return true
+
+
 func restart_run() -> void:
 	_clear_level_entities()
+	_clear_room_doors()
 
 	has_key = false
 	total_kills = 0
+	_slain_enemy_ids.clear()
 	_locked_feedback_cooldown = 0.0
+	_door_transition_cooldown = 0.0
+	_fade_alpha = 0.0
+	if _fade_rect != null:
+		_fade_rect.visible = false
 
 	shake_timer = 0.0
 	shake_duration = 0.0
@@ -148,7 +183,7 @@ func restart_run() -> void:
 	_ensure_interactables()
 	castle_key.reset()
 	exit_gate.reset()
-	_spawn_level_entities()
+	_load_room(LevelData.START_ROOM_ID, PLAYER_SPAWN, false)
 
 	_set_game_state(GameState.PLAYING, true)
 	key_state_changed.emit(has_key)
@@ -165,11 +200,13 @@ func add_camera_shake(strength: float, duration: float) -> void:
 	shake_timer = maxf(shake_timer, duration)
 
 
-func spawn_enemy(variant_name: String, spawn_pos: Vector2, bounds: Rect2 = LOCKED_GATE_BOUNDS) -> CharacterBody2D:
+func spawn_enemy(variant_name: String, spawn_pos: Vector2, bounds: Rect2 = LOCKED_GATE_BOUNDS, spawn_id: String = "") -> CharacterBody2D:
 	var enemy := EnemyScene.instantiate() as CharacterBody2D
 	enemy.variant = variant_name
 	enemy.position = spawn_pos.clamp(bounds.position, bounds.end)
 	enemy.ground_bounds = bounds
+	if not spawn_id.is_empty():
+		enemy.set_meta("spawn_id", spawn_id)
 	if enemy.has_signal("died"):
 		enemy.died.connect(_on_enemy_died)
 	if enemy.has_signal("telegraph_started"):
@@ -182,7 +219,8 @@ func collect_key() -> void:
 	if has_key or game_state != GameState.PLAYING:
 		return
 	has_key = true
-	player.ground_bounds = WALKABLE_STREET
+	if current_room_id == LevelData.START_ROOM_ID:
+		player.ground_bounds = WALKABLE_STREET
 	if exit_gate != null and exit_gate.has_method("set_unlocked"):
 		exit_gate.set_unlocked(true)
 	key_state_changed.emit(true)
@@ -192,7 +230,7 @@ func collect_key() -> void:
 
 
 func try_exit_gate() -> bool:
-	if game_state != GameState.PLAYING:
+	if game_state != GameState.PLAYING or current_room_id != LevelData.START_ROOM_ID:
 		return false
 	if has_key:
 		add_camera_shake(6.0, 0.20)
@@ -202,16 +240,87 @@ func try_exit_gate() -> bool:
 	if _locked_feedback_cooldown <= 0.0:
 		_locked_feedback_cooldown = 1.1
 		_play_sfx("gate_locked", 0.96, 1.04)
-		gate_locked_feedback.emit("EXIT GATE LOCKED — FIND THE IRON KEY!")
+		gate_locked_feedback.emit("EXIT GATE LOCKED — SEARCH THE WARDEN'S CHAMBER FOR THE KEY!")
 	return false
 
 
 func get_active_enemies_remaining() -> int:
-	var count := 0
-	for enemy in level_enemies:
-		if is_instance_valid(enemy) and not enemy.get("is_dead"):
-			count += 1
-	return count
+	return maxi(LevelData.ENEMY_SPAWNS.size() - _slain_enemy_ids.size(), 0)
+
+
+func _load_room(room_id: String, spawn_pos: Vector2, announce_room: bool) -> void:
+	var cfg: Dictionary = LevelData.ROOMS[room_id]
+	current_room_id = room_id
+	current_room_width = float(cfg["width"])
+	var bounds: Rect2 = cfg["walkable_bounds"]
+	if bool(cfg["has_exit_gate"]) and not has_key:
+		bounds = LOCKED_GATE_BOUNDS
+
+	player.ground_bounds = bounds
+	player.position = spawn_pos.clamp(bounds.position, bounds.end)
+	player.velocity = Vector2.ZERO
+	player.knockback_velocity = Vector2.ZERO
+
+	if hit_feedback != null and hit_feedback.has_method("clear_effects"):
+		hit_feedback.clear_effects()
+
+	_clear_level_entities()
+	_clear_room_doors()
+
+	# Spawn doors for this room
+	for door_cfg in cfg["doors"]:
+		var door := CastleDoorScript.new()
+		door.name = "Door_" + String(door_cfg["id"])
+		add_child(door)
+		door.setup(
+			self,
+			player,
+			String(door_cfg["id"]),
+			door_cfg["pos"],
+			String(door_cfg["label"]),
+			String(door_cfg["target_room"]),
+			door_cfg["target_spawn"]
+		)
+		door.entered.connect(_on_door_entered)
+		room_doors.append(door)
+
+	# Spawn surviving enemies for this room
+	for spawn_info in cfg["spawns"]:
+		var sid: String = String(spawn_info["id"])
+		if _slain_enemy_ids.has(sid):
+			continue
+		var enemy := spawn_enemy(String(spawn_info["variant"]), spawn_info["pos"], bounds, sid)
+		level_enemies.append(enemy)
+
+	# Show key only in KEY_ROOM_ID when uncollected
+	var show_key := (room_id == LevelData.KEY_ROOM_ID and not has_key)
+	if castle_key != null:
+		castle_key.position = LevelData.KEY_POSITION
+		castle_key.visible = show_key
+		castle_key.set_physics_process(show_key)
+
+	# Show exit gate only in rooms with exit gate
+	var show_gate := bool(cfg["has_exit_gate"])
+	if exit_gate != null:
+		exit_gate.visible = show_gate
+		exit_gate.set_physics_process(show_gate)
+		if exit_gate.has_method("set_unlocked"):
+			exit_gate.set_unlocked(has_key)
+
+	if backdrop != null and backdrop.has_method("set_room"):
+		backdrop.set_room(room_id)
+
+	_update_camera()
+	queue_redraw()
+	var title: String = String(cfg["title"])
+	room_changed.emit(room_id, title)
+	if announce_room:
+		var msg := title + (" — CLAIM THE IRON KEY!" if (room_id == LevelData.KEY_ROOM_ID and not has_key) else "")
+		gate_locked_feedback.emit(msg)
+
+
+func _on_door_entered(_door_id: String, target_room: String, target_spawn: Vector2) -> void:
+	enter_room(target_room, target_spawn)
 
 
 func _ensure_sfx() -> void:
@@ -219,6 +328,21 @@ func _ensure_sfx() -> void:
 		sfx = SfxManagerScript.new()
 		sfx.name = "SfxManager"
 		add_child(sfx)
+
+
+func _ensure_fade_layer() -> void:
+	if _fade_rect != null and is_instance_valid(_fade_rect):
+		return
+	var fade_layer := CanvasLayer.new()
+	fade_layer.name = "RoomFadeLayer"
+	fade_layer.layer = 5
+	add_child(fade_layer)
+	_fade_rect = ColorRect.new()
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_rect.visible = false
+	_fade_rect.color = Color(0.02, 0.015, 0.04, 0.0)
+	fade_layer.add_child(_fade_rect)
 
 
 func _play_sfx(sfx_name: String, pitch_min: float = 0.96, pitch_max: float = 1.04, volume_db: float = 0.0) -> void:
@@ -256,11 +380,13 @@ func _clear_level_entities() -> void:
 	level_enemies.clear()
 
 
-func _spawn_level_entities() -> void:
-	_clear_level_entities()
-	for spawn_info in LevelData.ENEMY_SPAWNS:
-		var enemy := spawn_enemy(spawn_info["variant"], spawn_info["pos"], LOCKED_GATE_BOUNDS)
-		level_enemies.append(enemy)
+func _clear_room_doors() -> void:
+	for door in room_doors:
+		if is_instance_valid(door):
+			door.visible = false
+			door.set_physics_process(false)
+			door.queue_free()
+	room_doors.clear()
 
 
 func _on_player_attack_started() -> void:
@@ -305,6 +431,8 @@ func _on_enemy_telegraph_started(enemy: Node2D) -> void:
 func _on_enemy_died(enemy: Node2D) -> void:
 	if game_state != GameState.PLAYING:
 		return
+	if enemy.has_meta("spawn_id"):
+		_slain_enemy_ids[String(enemy.get_meta("spawn_id"))] = true
 	total_kills += 1
 	_play_sfx("enemy_die_bat" if bool(enemy.get("is_flying")) else "enemy_die_guard", 0.92, 1.08)
 	if player.get("beast_form_unlocked"):
@@ -326,12 +454,12 @@ func _set_game_state(next_state: GameState, force_emit: bool = false) -> void:
 
 
 func _emit_stats() -> void:
-	level_stats_changed.emit(total_kills, level_enemies.size())
+	level_stats_changed.emit(total_kills, LevelData.ENEMY_SPAWNS.size())
 
 
 func _update_camera() -> void:
-	var half_width := minf(get_viewport_rect().size.x, STREET_WIDTH) * 0.5
-	var center_x := clampf(player.position.x, half_width, STREET_WIDTH - half_width)
+	var half_width := minf(get_viewport_rect().size.x, current_room_width) * 0.5
+	var center_x := clampf(player.position.x, half_width, current_room_width - half_width)
 	camera.position = Vector2(center_x, CAMERA_HEIGHT)
 
 
@@ -353,7 +481,7 @@ func _update_camera_shake(delta: float) -> void:
 func _draw() -> void:
 	if backdrop != null:
 		return
-	draw_rect(Rect2(0, 0, STREET_WIDTH, 720), Color("0e1018"))
-	draw_rect(Rect2(0, 240, STREET_WIDTH, 180), Color("1f222d"))
-	draw_rect(Rect2(0, 405, STREET_WIDTH, 245), Color("2b2c35"))
-	draw_rect(Rect2(0, 650, STREET_WIDTH, 70), Color("14151c"))
+	draw_rect(Rect2(0, 0, current_room_width, 720), Color("0e1018"))
+	draw_rect(Rect2(0, 240, current_room_width, 180), Color("1f222d"))
+	draw_rect(Rect2(0, 405, current_room_width, 245), Color("2b2c35"))
+	draw_rect(Rect2(0, 650, current_room_width, 70), Color("14151c"))

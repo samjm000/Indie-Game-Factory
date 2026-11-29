@@ -4,6 +4,11 @@
 - **Dark-fantasy retro action** atmosphere: *Conan the Barbarian* meets *HeroQuest*, *Gauntlet*, *Altered Beast*, and *Werewolves of London* (ZX Spectrum).
 - Gritty nocturnal mood: torchlit stone corridors, eternal night, stark silhouettes, punchy arcade combat, and brisk pacing.
 - Visuals for now use **100% original procedural placeholders** (no external or copyrighted assets), keeping actor `Shadow` and `Silhouette` nodes cleanly separated so custom art can slot in later.
+- **Target Art Direction (Reference Mood):** High-res painted sword-and-sorcery arcade beat-'em-up (Conan meets Capcom D&D / Dragon's Crown / Magicraft):
+  - **Lighting & Palette:** Deep twilight violet-magenta night sky with a huge luminous full moon casting cool cobalt-blue stone highlights, contrasted sharply against blazing warm amber-gold torch & brazier firelight and wet cobblestone reflections.
+  - **Depth & Framing:** Multi-layer gothic castle spires & viaduct arches in the distance, weathered masonry with crimson wolf/skull banners, arched oak-and-iron dungeon doors, and dark foreground barrels/crates/skulls framing the bottom corners.
+  - **Characters & FX:** Bold dark ink outlines, heroic barbarian warrior silhouette (flowing crimson headband/cape, fur-trimmed boots, studded leather belt, gleaming steel broadsword), crisp white-gold slash motion arcs, and spiky comic-style golden-white impact starbursts.
+  - **UI:** Ornate gold-framed portrait medallion + crimson health bar, beveled metallic-crimson `BEASTBORNE` title styling, and gold-etched dark crimson menu banners.
 
 ## Core Backstory
 - The protagonist is a **warrior child** whose family — the magical **Beastbornes** — were destroyed by **the Shakan**.

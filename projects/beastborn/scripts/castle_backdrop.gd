@@ -15,6 +15,12 @@ const BANNER_XS: Array[float] = [360.0, 680.0, 1000.0, 1320.0, 1650.0]
 const CHAIN_XS: Array[float] = [520.0, 845.0, 1170.0, 1790.0]
 
 var _time: float = 0.0
+var _room_id: String = LevelData.START_ROOM_ID
+
+
+func set_room(room_id: String) -> void:
+	_room_id = room_id
+	queue_redraw()
 
 
 func _process(delta: float) -> void:
@@ -23,15 +29,17 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var width: float = LevelData.CORRIDOR_WIDTH
+	var width: float = LevelData.CORRIDOR_WIDTH if _room_id == LevelData.START_ROOM_ID else LevelData.CHAMBER_WIDTH
 	_draw_night_sky(width)
 	_draw_back_wall(width)
 	_draw_windows()
 	_draw_pillars_and_banners(width)
 	_draw_chains()
-	_draw_prison_cell()
-	_draw_key_alcove()
-	_draw_exit_archway()
+	if _room_id == LevelData.START_ROOM_ID:
+		_draw_prison_cell()
+		_draw_exit_archway()
+	else:
+		_draw_key_alcove()
 	_draw_flagstones(width)
 	_draw_torches()
 	_draw_foreground_parapet(width)
