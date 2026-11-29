@@ -1,0 +1,15 @@
+- name: openai/google/gemma-4-12b-qat
+  edit_format: whole
+  use_repo_map: false
+  accepts_settings:
+    - reasoning_effort
+  extra_params:
+    max_tokens: 4096
+    extra_body:
+      reasoning_effort: none
+
+- name: openai/mistral-small-3.2-24b-instruct-2506
+  edit_format: whole
+  use_repo_map: false
+  extra_params:
+    max_tokens: 4096
