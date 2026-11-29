@@ -414,6 +414,8 @@ func _queue_dynamic_redraws() -> void:
 		dust_layer.queue_redraw()
 	if _part_nodes.has("cloak"):
 		(_part_nodes["cloak"] as Node2D).queue_redraw()
+	if _part_nodes.has("head"):
+		(_part_nodes["head"] as Node2D).queue_redraw()
 
 
 func _ease_out(t: float) -> float:
@@ -578,10 +580,12 @@ func _draw_front_leg(c: CanvasItem) -> void:
 	c.draw_colored_polygon(PackedVector2Array([
 		Vector2(-6.0, 0.0), Vector2(0.0, 0.0), Vector2(0.0, 36.0), Vector2(-6.0, 36.0),
 	]), BOOT_SHADE)
-	# Fur-trimmed boot cuff
+	# Fur-trimmed barbarian boot cuff (matches reference art!)
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-9.0, 13.0), Vector2(9.0, 13.0), Vector2(9.0, 21.0), Vector2(-9.0, 21.0),
-	]), LEATHER_BASE, 1.8)
+		Vector2(-10.0, 11.0), Vector2(-4.0, 14.0), Vector2(2.0, 10.0),
+		Vector2(10.0, 13.0), Vector2(10.0, 22.0), Vector2(4.0, 20.0),
+		Vector2(-3.0, 23.0), Vector2(-10.0, 20.0),
+	]), Color(0.76, 0.65, 0.50, 1.0), 1.9)
 
 
 func _draw_back_arm(c: CanvasItem) -> void:
@@ -694,6 +698,17 @@ func _draw_head(c: CanvasItem) -> void:
 	])
 	_draw_ink_poly(c, hair, HAIR_BASE)
 	c.draw_line(Vector2(-10.0, -31.0), Vector2(11.0, -29.0), HAIR_HI, 2.4, true)
+
+	# Iconic flowing crimson Conan headband + trailing ribbon
+	var tail_wave := sin(_time * 7.0 + _walk_phase * 0.7) * (3.0 + _move_blend * 4.5)
+	_draw_ink_poly(c, PackedVector2Array([
+		Vector2(-16.0, -24.0), Vector2(16.0, -24.0),
+		Vector2(17.0, -19.0), Vector2(-16.0, -19.0),
+	]), CLOAK_BASE, 1.8)
+	_draw_ink_poly(c, PackedVector2Array([
+		Vector2(-15.0, -23.0), Vector2(-34.0, -27.0 + tail_wave),
+		Vector2(-29.0, -19.0 + tail_wave), Vector2(-15.0, -20.0),
+	]), CLOAK_HI, 1.7)
 
 
 func _draw_front_arm(c: CanvasItem) -> void:

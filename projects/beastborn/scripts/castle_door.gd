@@ -6,8 +6,8 @@ extends Node2D
 signal entered(door_id: String, target_room: String, target_spawn: Vector2)
 
 const INK := Color(0.06, 0.05, 0.09, 1.0)
-const INTERACT_RADIUS_X := 76.0
-const INTERACT_MAX_Y := 472.0
+const INTERACT_RADIUS_X := 82.0
+const INTERACT_MAX_Y := 524.0
 
 var door_id := ""
 var label_text := "Enter Door"
@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 		is_player_near = near_now
 	queue_redraw()
 
-	if is_player_near and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("confirm")):
+	if is_player_near and Input.is_action_just_pressed("interact"):
 		trigger_open()
 
 
@@ -131,7 +131,7 @@ func _draw() -> void:
 	# Floating prompt pill when player approaches
 	if is_player_near:
 		var bob := sin(_time * 5.0) * 3.0
-		var prompt := "[E / ENTER]  " + label_text
+		var prompt := "[E]  " + label_text
 		var font := ThemeDB.fallback_font
 		var font_size := 15
 		var text_size := font.get_string_size(prompt, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
