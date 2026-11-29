@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/name="Beastborn"
+config/name="Beastborne"
 run/main_scene="res://scenes/main.tscn"
 
 [display]
@@ -50,6 +50,11 @@ transform={
 restart={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":82)]
+}
+
+confirm={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194309), Object(InputEventKey,"physical_keycode":4194310), Object(InputEventKey,"physical_keycode":32)]
 }
 
 [rendering]

@@ -1,99 +1,127 @@
 extends CanvasLayer
 
+const LevelData := preload("res://scripts/level1_data.gd")
+
+enum GameState {
+	TITLE,
+	INTRO,
+	PLAYING,
+	VICTORY,
+	DEFEAT,
+}
+
+const HP_BAR_WIDTH: float = 220.0
+const HP_BAR_HEIGHT: float = 16.0
+const TOAST_DURATION: float = 2.2
+
 var _arena: Node2D = null
 var _player: CharacterBody2D = null
+var _ui_built: bool = false
+var _toast_timer: float = 0.0
+var _pulse_time: float = 0.0
+var _kills: int = 0
+var _total_enemies: int = LevelData.ENEMY_SPAWNS.size()
 
-var health_fill: ColorRect
+var _toast_style_locked: StyleBoxFlat
+var _toast_style_key: StyleBoxFlat
+
+var title_overlay: ColorRect
+var title_prompt_label: Label
+
+var intro_overlay: ColorRect
+var intro_body_label: Label
+var intro_prompt_label: Label
+
+var gameplay_hud: Control
 var health_label: Label
-var orb_slots: Array[ColorRect] = []
-var orb_status_label: Label
-var beast_bar_bg: ColorRect
-var beast_bar_fill: ColorRect
-
-var encounter_title_label: Label
-var encounter_detail_label: Label
-var advance_banner: PanelContainer
-var advance_label: Label
-
-var boss_panel: PanelContainer
-var boss_name_label: Label
-var boss_bar_fill: ColorRect
-
-var start_banner: PanelContainer
-var start_banner_label: Label
+var hp_bg: ColorRect
+var health_fill: ColorRect
+var key_status_label: Label
+var foes_label: Label
+var toast_panel: PanelContainer
+var toast_label: Label
 
 var end_overlay: ColorRect
 var end_title_label: Label
 var end_subtitle_label: Label
 var end_prompt_label: Label
 
-var _start_dismissed := false
-
 
 func _ready() -> void:
-	_build_ui()
+	_ensure_ui()
 
 
 func bind(arena: Node2D, player: CharacterBody2D) -> void:
+	_ensure_ui()
 	_arena = arena
 	_player = player
 
-	if not _player.health_changed.is_connected(_on_player_health_changed):
-		_player.health_changed.connect(_on_player_health_changed)
-	if not _player.orbs_changed.is_connected(_on_player_orbs_changed):
-		_player.orbs_changed.connect(_on_player_orbs_changed)
-	if not _player.beast_mode_changed.is_connected(_on_beast_mode_changed):
-		_player.beast_mode_changed.connect(_on_beast_mode_changed)
-	if not _arena.encounter_state_changed.is_connected(_on_encounter_state_changed):
-		_arena.encounter_state_changed.connect(_on_encounter_state_changed)
-	if not _arena.game_state_changed.is_connected(_on_game_state_changed):
-		_arena.game_state_changed.connect(_on_game_state_changed)
+	if _player != null:
+		if not _player.health_changed.is_connected(_on_player_health_changed):
+			_player.health_changed.connect(_on_player_health_changed)
+
+	if _arena != null:
+		if not _arena.game_state_changed.is_connected(_on_game_state_changed):
+			_arena.game_state_changed.connect(_on_game_state_changed)
+		if not _arena.key_state_changed.is_connected(_on_key_state_changed):
+			_arena.key_state_changed.connect(_on_key_state_changed)
+		if not _arena.gate_locked_feedback.is_connected(_on_gate_locked_feedback):
+			_arena.gate_locked_feedback.connect(_on_gate_locked_feedback)
+		if not _arena.level_stats_changed.is_connected(_on_level_stats_changed):
+			_arena.level_stats_changed.connect(_on_level_stats_changed)
 
 	reset_hud()
 
 
 func reset_hud() -> void:
-	_start_dismissed = false
-	if start_banner != null:
-		start_banner.visible = true
-	if end_overlay != null:
-		end_overlay.visible = false
+	_ensure_ui()
+	_toast_timer = 0.0
+	if toast_panel != null:
+		toast_panel.visible = false
+
 	if _player != null:
-		_on_player_health_changed(_player.health, _player.max_health)
-		_on_player_orbs_changed(_player.orbs, _player.ORBS_REQUIRED)
-		_on_beast_mode_changed(_player.is_beast_mode, _player.beast_timer)
+		var current_hp: int = int(_player.get("health"))
+		var max_hp: int = int(_player.get("max_health"))
+		_on_player_health_changed(current_hp, max_hp)
+
 	if _arena != null:
-		_on_encounter_state_changed(
-			_arena.current_zone_index,
-			_arena.ENCOUNTER_ZONES.size(),
-			_arena.zone_active,
-			_arena.get_active_enemies_remaining()
-		)
-		_on_game_state_changed(_arena.game_state)
-	_update_boss_bar()
+		var has_key: bool = bool(_arena.get("has_key"))
+		_apply_key_status(has_key)
+
+		var kills_val: int = int(_arena.get("total_kills"))
+		var enemies_val: Variant = _arena.get("level_enemies")
+		var total_val: int = enemies_val.size() if enemies_val is Array else LevelData.ENEMY_SPAWNS.size()
+		_on_level_stats_changed(kills_val, total_val)
+
+		var current_state: int = int(_arena.get("game_state"))
+		_on_game_state_changed(current_state)
 
 
-func _process(_delta: float) -> void:
-	if _player == null or _arena == null:
-		return
+func _process(delta: float) -> void:
+	_pulse_time += delta
+	var pulse_alpha: float = 0.55 + 0.45 * (0.5 + 0.5 * sin(_pulse_time * 3.2))
 
-	if not _start_dismissed and (_arena.zone_active or _player.position.x > 500.0 or _player.is_attacking):
-		_start_dismissed = true
-		if start_banner != null:
-			start_banner.visible = false
+	if title_overlay != null and title_overlay.visible and title_prompt_label != null:
+		title_prompt_label.modulate.a = pulse_alpha
+	if intro_overlay != null and intro_overlay.visible and intro_prompt_label != null:
+		intro_prompt_label.modulate.a = pulse_alpha
 
-	if _player.is_beast_mode:
-		var ratio := clampf(_player.beast_timer / _player.BEAST_DURATION, 0.0, 1.0)
-		beast_bar_fill.size.x = maxf(beast_bar_bg.size.x, beast_bar_bg.custom_minimum_size.x) * ratio
-		orb_status_label.text = "BEAST FORM  %.1fs" % _player.beast_timer
-		orb_status_label.add_theme_color_override("font_color", Color("ff9e44"))
+	if _toast_timer > 0.0:
+		_toast_timer = maxf(_toast_timer - delta, 0.0)
+		if _toast_timer <= 0.0 and toast_panel != null:
+			toast_panel.visible = false
 
-	_update_boss_bar()
+	if gameplay_hud != null and gameplay_hud.visible and _player != null and hp_bg != null and health_fill != null:
+		var ratio: float = clampf(float(int(_player.get("health"))) / maxf(float(int(_player.get("max_health"))), 1.0), 0.0, 1.0)
+		health_fill.size.x = maxf(hp_bg.size.x, HP_BAR_WIDTH) * ratio
 
 
 func _on_player_health_changed(current_hp: int, max_hp: int) -> void:
-	var ratio := clampf(float(current_hp) / maxf(float(max_hp), 1.0), 0.0, 1.0)
-	health_fill.size.x = 220.0 * ratio
+	if health_fill == null or health_label == null:
+		return
+	var ratio: float = clampf(float(current_hp) / maxf(float(max_hp), 1.0), 0.0, 1.0)
+	var bar_w: float = maxf(hp_bg.size.x, HP_BAR_WIDTH) if hp_bg != null else HP_BAR_WIDTH
+	health_fill.size.x = bar_w * ratio
 	health_label.text = "HP  %d / %d" % [current_hp, max_hp]
 	if ratio <= 0.3:
 		health_fill.color = Color("d94336")
@@ -103,125 +131,125 @@ func _on_player_health_changed(current_hp: int, max_hp: int) -> void:
 		health_fill.color = Color("4fb365")
 
 
-func _on_player_orbs_changed(current_orbs: int, required_orbs: int) -> void:
-	for i in range(orb_slots.size()):
-		var filled := i < current_orbs
-		orb_slots[i].color = Color("f5b942") if filled else Color("343942")
-	if _player != null and _player.is_beast_mode:
-		return
-	if current_orbs >= required_orbs:
-		orb_status_label.text = "BEAST READY [L]"
-		orb_status_label.add_theme_color_override("font_color", Color("ffd166"))
-	else:
-		orb_status_label.text = "ORBS  %d / %d" % [current_orbs, required_orbs]
-		orb_status_label.add_theme_color_override("font_color", Color("d5dce0"))
-
-
-func _on_beast_mode_changed(active: bool, time_remaining: float) -> void:
-	beast_bar_bg.visible = active
-	if active:
-		var ratio := clampf(time_remaining / _player.BEAST_DURATION, 0.0, 1.0)
-		beast_bar_fill.size.x = maxf(beast_bar_bg.size.x, beast_bar_bg.custom_minimum_size.x) * ratio
-		orb_status_label.text = "BEAST FORM  %.1fs" % time_remaining
-		orb_status_label.add_theme_color_override("font_color", Color("ff9e44"))
-	elif _player != null:
-		_on_player_orbs_changed(_player.orbs, _player.ORBS_REQUIRED)
-
-
-func _on_encounter_state_changed(zone_index: int, total_zones: int, active: bool, enemies_remaining: int) -> void:
-	if _arena == null:
-		return
-	if zone_index >= total_zones:
-		encounter_title_label.text = "STREET CLEARED"
-		encounter_detail_label.text = "ALL 3 ZONES COMPLETE"
-		advance_banner.visible = false
-		return
-
-	var zone_name: String = _arena.ENCOUNTER_ZONES[zone_index]["name"].to_upper()
-	var display_num := mini(zone_index + 1, total_zones)
-	encounter_title_label.text = "ZONE %d / %d · %s" % [display_num, total_zones, zone_name]
-	if active:
-		if _arena.ENCOUNTER_ZONES[zone_index]["is_boss_zone"]:
-			encounter_detail_label.text = "BOSS ENCOUNTER · FOES: %d" % enemies_remaining
-		else:
-			encounter_detail_label.text = "GATE LOCKED · FOES: %d" % enemies_remaining
-		advance_banner.visible = false
-	else:
-		encounter_detail_label.text = "PATH OPEN · MOVE RIGHT"
-		advance_banner.visible = (zone_index > 0 and _arena.game_state == _arena.GameState.PLAYING)
-		advance_label.text = "GATE OPEN  →  ADVANCE"
-
-
 func _on_game_state_changed(new_state: int) -> void:
-	if _arena == null:
-		return
-	if new_state == _arena.GameState.PLAYING:
-		end_overlay.visible = false
-		return
+	_ensure_ui()
+	title_overlay.visible = (new_state == GameState.TITLE)
+	intro_overlay.visible = (new_state == GameState.INTRO)
+	gameplay_hud.visible = (new_state == GameState.PLAYING)
+	end_overlay.visible = (new_state == GameState.VICTORY or new_state == GameState.DEFEAT)
 
-	if start_banner != null:
-		start_banner.visible = false
-	advance_banner.visible = false
-	boss_panel.visible = false
-	end_overlay.visible = true
+	if new_state != GameState.PLAYING:
+		_toast_timer = 0.0
+		if toast_panel != null:
+			toast_panel.visible = false
 
-	if new_state == _arena.GameState.VICTORY:
-		end_title_label.text = "VICTORY"
+	if new_state == GameState.VICTORY:
+		end_title_label.text = "ESCAPED THE CASTLE!"
 		end_title_label.add_theme_color_override("font_color", Color("ffd166"))
-		end_subtitle_label.text = "The village street is saved!  Enemies defeated: %d" % _arena.total_kills
-		end_prompt_label.text = "Press R to Play Again"
-	else:
-		end_title_label.text = "DEFEATED"
-		end_title_label.add_theme_color_override("font_color", Color("ef5b5b"))
-		end_subtitle_label.text = "You fell on the village street.  Enemies defeated: %d" % _arena.total_kills
-		end_prompt_label.text = "Press R to Try Again"
+		end_subtitle_label.text = "You broke free into the eternal night.  Foes slain: %d / %d" % [_kills, _total_enemies]
+		end_prompt_label.text = "Press R or ENTER to Play Again"
+	elif new_state == GameState.DEFEAT:
+		end_title_label.text = "FALLEN IN THE DARK"
+		end_title_label.add_theme_color_override("font_color", Color("ef5350"))
+		end_subtitle_label.text = "The Shakan's guards claimed you in the castle halls."
+		end_prompt_label.text = "Press R or ENTER to Try Again"
 
 
-func _update_boss_bar() -> void:
-	if boss_panel == null or _arena == null:
+func _on_key_state_changed(has_key: bool) -> void:
+	_apply_key_status(has_key)
+	if has_key:
+		_show_toast("IRON KEY ACQUIRED — THE EXIT GATE IS OPEN!", _toast_style_key)
+
+
+func _on_gate_locked_feedback(message: String) -> void:
+	_show_toast(message, _toast_style_locked)
+
+
+func _on_level_stats_changed(kills: int, total_enemies: int) -> void:
+	_kills = kills
+	_total_enemies = total_enemies
+	if foes_label != null:
+		foes_label.text = "FOES SLAIN: %d / %d" % [kills, total_enemies]
+
+
+func _apply_key_status(has_key: bool) -> void:
+	if key_status_label == null:
 		return
-	var boss: CharacterBody2D = _arena.boss_enemy
-	var show_boss: bool = (
-		_arena.game_state == _arena.GameState.PLAYING
-		and boss != null
-		and is_instance_valid(boss)
-		and not bool(boss.get("is_dead"))
-	)
-	boss_panel.visible = show_boss
-	if show_boss:
-		var ratio := clampf(float(boss.health) / maxf(float(boss.max_health), 1.0), 0.0, 1.0)
-		var boss_bg := boss_bar_fill.get_parent() as Control
-		var bar_w := maxf(boss_bg.size.x, boss_bg.custom_minimum_size.x) if boss_bg != null else 380.0
-		boss_bar_fill.size.x = bar_w * ratio
-		boss_name_label.text = "IRONJAW WARCHIEF   %d / %d" % [boss.health, boss.max_health]
+	if has_key:
+		key_status_label.text = "IRON KEY: ACQUIRED  →  EXIT GATE OPEN"
+		key_status_label.add_theme_color_override("font_color", Color("ffd166"))
+	else:
+		key_status_label.text = "IRON KEY: MISSING  ·  Search East"
+		key_status_label.add_theme_color_override("font_color", Color("c7b899"))
 
 
-func _make_card_style(bg_color: Color, border_color: Color) -> StyleBoxFlat:
+func _show_toast(message: String, panel_style: StyleBoxFlat) -> void:
+	if toast_panel == null or toast_label == null:
+		return
+	toast_label.text = message
+	toast_panel.add_theme_stylebox_override("panel", panel_style)
+	_toast_timer = TOAST_DURATION
+	toast_panel.visible = true
+
+
+func _make_card_style(
+	bg_color: Color,
+	border_color: Color,
+	border_width: int = 2,
+	pad_x: int = 16,
+	pad_y: int = 12
+) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg_color
 	style.border_color = border_color
-	style.set_border_width_all(2)
+	style.set_border_width_all(border_width)
 	style.set_corner_radius_all(6)
-	style.content_margin_left = 14
-	style.content_margin_right = 14
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
+	style.content_margin_left = pad_x
+	style.content_margin_right = pad_x
+	style.content_margin_top = pad_y
+	style.content_margin_bottom = pad_y
 	return style
 
 
+func _ensure_ui() -> void:
+	if _ui_built:
+		return
+	_ui_built = true
+	_build_ui()
+
+
 func _build_ui() -> void:
+	_toast_style_locked = _make_card_style(Color(0.14, 0.06, 0.08, 0.92), Color("ef5350"), 2, 20, 10)
+	_toast_style_key = _make_card_style(Color(0.12, 0.10, 0.05, 0.92), Color("ffd166"), 2, 20, 10)
+
 	var root_ctrl := Control.new()
 	root_ctrl.name = "Root"
 	root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root_ctrl)
 
-	# Top-left: Player Health & Orb Meter
+	_build_gameplay_hud(root_ctrl)
+	_build_title_overlay(root_ctrl)
+	_build_intro_overlay(root_ctrl)
+	_build_end_overlay(root_ctrl)
+
+
+func _build_gameplay_hud(parent: Control) -> void:
+	gameplay_hud = Control.new()
+	gameplay_hud.name = "GameplayHUD"
+	gameplay_hud.visible = false
+	gameplay_hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	gameplay_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(gameplay_hud)
+
 	var status_card := PanelContainer.new()
 	status_card.name = "StatusCard"
-	status_card.position = Vector2(20, 18)
-	status_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.12, 0.15, 0.84), Color(0.55, 0.48, 0.36, 0.9)))
-	root_ctrl.add_child(status_card)
+	status_card.position = Vector2(20.0, 18.0)
+	status_card.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.07, 0.08, 0.11, 0.86), Color(0.55, 0.46, 0.32, 0.92), 2, 14, 10)
+	)
+	gameplay_hud.add_child(status_card)
 
 	var status_vbox := VBoxContainer.new()
 	status_vbox.add_theme_constant_override("separation", 6)
@@ -234,178 +262,241 @@ func _build_ui() -> void:
 	health_label.add_theme_color_override("font_color", Color("f4efe6"))
 	status_vbox.add_child(health_label)
 
-	var hp_bg := ColorRect.new()
-	hp_bg.custom_minimum_size = Vector2(220, 16)
-	hp_bg.color = Color("23272e")
+	hp_bg = ColorRect.new()
+	hp_bg.name = "HpBg"
+	hp_bg.custom_minimum_size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
+	hp_bg.color = Color("1f232b")
 	status_vbox.add_child(hp_bg)
 
 	health_fill = ColorRect.new()
 	health_fill.name = "HealthFill"
-	health_fill.size = Vector2(220, 16)
+	health_fill.size = Vector2(HP_BAR_WIDTH, HP_BAR_HEIGHT)
 	health_fill.color = Color("4fb365")
 	hp_bg.add_child(health_fill)
 
-	var orb_row := HBoxContainer.new()
-	orb_row.add_theme_constant_override("separation", 8)
-	status_vbox.add_child(orb_row)
+	var controls_hint := Label.new()
+	controls_hint.name = "ControlsHintLabel"
+	controls_hint.text = "WASD/Arrows: Move  ·  J: Sword  ·  K: Jump"
+	controls_hint.add_theme_font_size_override("font_size", 12)
+	controls_hint.add_theme_color_override("font_color", Color("a8a296"))
+	status_vbox.add_child(controls_hint)
 
-	orb_slots.clear()
-	for i in range(3):
-		var slot := ColorRect.new()
-		slot.name = "OrbSlot%d" % (i + 1)
-		slot.custom_minimum_size = Vector2(18, 18)
-		slot.color = Color("343942")
-		orb_row.add_child(slot)
-		orb_slots.append(slot)
+	var objective_card := PanelContainer.new()
+	objective_card.name = "ObjectiveCard"
+	objective_card.anchor_left = 1.0
+	objective_card.anchor_right = 1.0
+	objective_card.offset_left = -360.0
+	objective_card.offset_right = -20.0
+	objective_card.offset_top = 18.0
+	objective_card.offset_bottom = 104.0
+	objective_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	objective_card.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.07, 0.08, 0.11, 0.86), Color(0.55, 0.46, 0.32, 0.92), 2, 14, 10)
+	)
+	gameplay_hud.add_child(objective_card)
 
-	orb_status_label = Label.new()
-	orb_status_label.name = "OrbStatusLabel"
-	orb_status_label.text = "ORBS  0 / 3"
-	orb_status_label.add_theme_font_size_override("font_size", 14)
-	orb_status_label.add_theme_color_override("font_color", Color("d5dce0"))
-	orb_row.add_child(orb_status_label)
+	var obj_vbox := VBoxContainer.new()
+	obj_vbox.add_theme_constant_override("separation", 4)
+	objective_card.add_child(obj_vbox)
 
-	beast_bar_bg = ColorRect.new()
-	beast_bar_bg.name = "BeastBarBg"
-	beast_bar_bg.visible = false
-	beast_bar_bg.custom_minimum_size = Vector2(180, 10)
-	beast_bar_bg.color = Color("2b1b14")
-	status_vbox.add_child(beast_bar_bg)
+	var location_label := Label.new()
+	location_label.name = "LocationLabel"
+	location_label.text = "ENTRAPMENT CASTLE"
+	location_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	location_label.add_theme_font_size_override("font_size", 14)
+	location_label.add_theme_color_override("font_color", Color("f4efe6"))
+	obj_vbox.add_child(location_label)
 
-	beast_bar_fill = ColorRect.new()
-	beast_bar_fill.name = "BeastBarFill"
-	beast_bar_fill.size = Vector2(180, 10)
-	beast_bar_fill.color = Color("ff8c38")
-	beast_bar_bg.add_child(beast_bar_fill)
+	key_status_label = Label.new()
+	key_status_label.name = "KeyStatusLabel"
+	key_status_label.text = "IRON KEY: MISSING  ·  Search East"
+	key_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	key_status_label.add_theme_font_size_override("font_size", 13)
+	key_status_label.add_theme_color_override("font_color", Color("c7b899"))
+	obj_vbox.add_child(key_status_label)
 
-	# Top-right: Encounter Indicator
-	var encounter_card := PanelContainer.new()
-	encounter_card.name = "EncounterCard"
-	encounter_card.anchor_left = 1.0
-	encounter_card.anchor_right = 1.0
-	encounter_card.offset_left = -310
-	encounter_card.offset_right = -20
-	encounter_card.offset_top = 18
-	encounter_card.offset_bottom = 86
-	encounter_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.12, 0.15, 0.84), Color(0.55, 0.48, 0.36, 0.9)))
-	root_ctrl.add_child(encounter_card)
+	foes_label = Label.new()
+	foes_label.name = "FoesLabel"
+	foes_label.text = "FOES SLAIN: 0 / 3"
+	foes_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	foes_label.add_theme_font_size_override("font_size", 13)
+	foes_label.add_theme_color_override("font_color", Color("9aa5b1"))
+	obj_vbox.add_child(foes_label)
 
-	var enc_vbox := VBoxContainer.new()
-	enc_vbox.add_theme_constant_override("separation", 4)
-	encounter_card.add_child(enc_vbox)
+	toast_panel = PanelContainer.new()
+	toast_panel.name = "ToastPanel"
+	toast_panel.visible = false
+	toast_panel.anchor_left = 0.5
+	toast_panel.anchor_right = 0.5
+	toast_panel.anchor_top = 1.0
+	toast_panel.anchor_bottom = 1.0
+	toast_panel.offset_left = -310.0
+	toast_panel.offset_right = 310.0
+	toast_panel.offset_top = -84.0
+	toast_panel.offset_bottom = -26.0
+	toast_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	toast_panel.add_theme_stylebox_override("panel", _toast_style_locked)
+	gameplay_hud.add_child(toast_panel)
 
-	encounter_title_label = Label.new()
-	encounter_title_label.name = "EncounterTitleLabel"
-	encounter_title_label.text = "ZONE 1 / 3 · VILLAGE GATE"
-	encounter_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	encounter_title_label.add_theme_font_size_override("font_size", 15)
-	encounter_title_label.add_theme_color_override("font_color", Color("f4efe6"))
-	enc_vbox.add_child(encounter_title_label)
+	toast_label = Label.new()
+	toast_label.name = "ToastLabel"
+	toast_label.text = ""
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	toast_label.add_theme_font_size_override("font_size", 16)
+	toast_label.add_theme_color_override("font_color", Color("f6efe2"))
+	toast_panel.add_child(toast_label)
 
-	encounter_detail_label = Label.new()
-	encounter_detail_label.name = "EncounterDetailLabel"
-	encounter_detail_label.text = "PATH OPEN · MOVE RIGHT"
-	encounter_detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	encounter_detail_label.add_theme_font_size_override("font_size", 13)
-	encounter_detail_label.add_theme_color_override("font_color", Color("cfd6d8"))
-	enc_vbox.add_child(encounter_detail_label)
 
-	# Advance indicator when a gate unlocks
-	advance_banner = PanelContainer.new()
-	advance_banner.name = "AdvanceBanner"
-	advance_banner.visible = false
-	advance_banner.anchor_left = 1.0
-	advance_banner.anchor_right = 1.0
-	advance_banner.offset_left = -250
-	advance_banner.offset_right = -20
-	advance_banner.offset_top = 96
-	advance_banner.offset_bottom = 136
-	advance_banner.add_theme_stylebox_override("panel", _make_card_style(Color(0.16, 0.28, 0.18, 0.88), Color("88c98a")))
-	root_ctrl.add_child(advance_banner)
+func _build_title_overlay(parent: Control) -> void:
+	title_overlay = ColorRect.new()
+	title_overlay.name = "TitleOverlay"
+	title_overlay.visible = true
+	title_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title_overlay.color = Color(0.03, 0.035, 0.06, 0.62)
+	parent.add_child(title_overlay)
 
-	advance_label = Label.new()
-	advance_label.text = "GATE OPEN  →  ADVANCE"
-	advance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	advance_label.add_theme_font_size_override("font_size", 15)
-	advance_label.add_theme_color_override("font_color", Color("e9fbe9"))
-	advance_banner.add_child(advance_label)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title_overlay.add_child(center)
 
-	# Start Instructions Banner (bottom-center, non-blocking)
-	start_banner = PanelContainer.new()
-	start_banner.name = "StartBanner"
-	start_banner.anchor_left = 0.5
-	start_banner.anchor_right = 0.5
-	start_banner.anchor_top = 1.0
-	start_banner.anchor_bottom = 1.0
-	start_banner.offset_left = -430
-	start_banner.offset_right = 430
-	start_banner.offset_top = -76
-	start_banner.offset_bottom = -20
-	start_banner.add_theme_stylebox_override("panel", _make_card_style(Color(0.10, 0.11, 0.14, 0.86), Color(0.75, 0.63, 0.42, 0.95)))
-	root_ctrl.add_child(start_banner)
+	var card := PanelContainer.new()
+	card.name = "TitleCard"
+	card.custom_minimum_size = Vector2(720.0, 320.0)
+	card.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.06, 0.065, 0.095, 0.92), Color(0.72, 0.58, 0.34, 0.95), 2, 36, 28)
+	)
+	center.add_child(card)
 
-	start_banner_label = Label.new()
-	start_banner_label.name = "StartBannerLabel"
-	start_banner_label.text = "BEASTBORN  ·  WASD / Arrows: Move   |   J: Sword   |   K: Jump   |   L: Beast Form (3 Orbs)   |   Walk right to fight"
-	start_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	start_banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	start_banner_label.add_theme_font_size_override("font_size", 15)
-	start_banner_label.add_theme_color_override("font_color", Color("f6ebd6"))
-	start_banner.add_child(start_banner_label)
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 14)
+	card.add_child(vbox)
 
-	# Boss Health Bar (bottom-center during final encounter)
-	boss_panel = PanelContainer.new()
-	boss_panel.name = "BossPanel"
-	boss_panel.visible = false
-	boss_panel.anchor_left = 0.5
-	boss_panel.anchor_right = 0.5
-	boss_panel.anchor_top = 1.0
-	boss_panel.anchor_bottom = 1.0
-	boss_panel.offset_left = -210
-	boss_panel.offset_right = 210
-	boss_panel.offset_top = -78
-	boss_panel.offset_bottom = -18
-	boss_panel.add_theme_stylebox_override("panel", _make_card_style(Color(0.14, 0.09, 0.10, 0.90), Color("d9534f")))
-	root_ctrl.add_child(boss_panel)
+	var title_label := Label.new()
+	title_label.name = "GameTitleLabel"
+	title_label.text = "BEASTBORNE"
+	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_label.add_theme_font_size_override("font_size", 52)
+	title_label.add_theme_color_override("font_color", Color("f3dfb0"))
+	vbox.add_child(title_label)
 
-	var boss_vbox := VBoxContainer.new()
-	boss_vbox.add_theme_constant_override("separation", 6)
-	boss_panel.add_child(boss_vbox)
+	var subtitle_label := Label.new()
+	subtitle_label.name = "LevelSubtitleLabel"
+	subtitle_label.text = "LEVEL 1  ·  ESCAPE FROM THE ENTRAPMENT CASTLE"
+	subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle_label.add_theme_font_size_override("font_size", 17)
+	subtitle_label.add_theme_color_override("font_color", Color("c4a87a"))
+	vbox.add_child(subtitle_label)
 
-	boss_name_label = Label.new()
-	boss_name_label.name = "BossNameLabel"
-	boss_name_label.text = "IRONJAW WARCHIEF"
-	boss_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	boss_name_label.add_theme_font_size_override("font_size", 15)
-	boss_name_label.add_theme_color_override("font_color", Color("ffdede"))
-	boss_vbox.add_child(boss_name_label)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0.0, 6.0)
+	vbox.add_child(spacer)
 
-	var boss_bg := ColorRect.new()
-	boss_bg.custom_minimum_size = Vector2(380, 16)
-	boss_bg.color = Color("2a1a1c")
-	boss_vbox.add_child(boss_bg)
+	var controls_label := Label.new()
+	controls_label.name = "TitleControlsLabel"
+	controls_label.text = "WASD / Arrows: Move    |    J: Sword    |    K: Jump"
+	controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controls_label.add_theme_font_size_override("font_size", 15)
+	controls_label.add_theme_color_override("font_color", Color("e4dccb"))
+	vbox.add_child(controls_label)
 
-	boss_bar_fill = ColorRect.new()
-	boss_bar_fill.name = "BossBarFill"
-	boss_bar_fill.size = Vector2(380, 16)
-	boss_bar_fill.color = Color("d94336")
-	boss_bg.add_child(boss_bar_fill)
+	var objective_label := Label.new()
+	objective_label.name = "TitleObjectiveLabel"
+	objective_label.text = "Claim the Iron Gate Key and reach the Exit Gate to escape."
+	objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	objective_label.add_theme_font_size_override("font_size", 15)
+	objective_label.add_theme_color_override("font_color", Color("b9b4a8"))
+	vbox.add_child(objective_label)
 
-	# Win / Lose Modal Overlay
+	var bottom_spacer := Control.new()
+	bottom_spacer.custom_minimum_size = Vector2(0.0, 8.0)
+	vbox.add_child(bottom_spacer)
+
+	title_prompt_label = Label.new()
+	title_prompt_label.name = "TitlePromptLabel"
+	title_prompt_label.text = "Press ENTER or SPACE to Begin"
+	title_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_prompt_label.add_theme_font_size_override("font_size", 18)
+	title_prompt_label.add_theme_color_override("font_color", Color("ffd166"))
+	vbox.add_child(title_prompt_label)
+
+
+func _build_intro_overlay(parent: Control) -> void:
+	intro_overlay = ColorRect.new()
+	intro_overlay.name = "IntroOverlay"
+	intro_overlay.visible = false
+	intro_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	intro_overlay.color = Color(0.025, 0.028, 0.05, 0.78)
+	parent.add_child(intro_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	intro_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.name = "IntroCard"
+	card.custom_minimum_size = Vector2(720.0, 290.0)
+	card.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.075, 0.072, 0.095, 0.95), Color(0.68, 0.56, 0.34, 0.95), 2, 36, 28)
+	)
+	center.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 18)
+	card.add_child(vbox)
+
+	var header_label := Label.new()
+	header_label.name = "IntroTitleLabel"
+	header_label.text = LevelData.INTRO_TITLE
+	header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header_label.add_theme_font_size_override("font_size", 26)
+	header_label.add_theme_color_override("font_color", Color("ffd166"))
+	vbox.add_child(header_label)
+
+	intro_body_label = Label.new()
+	intro_body_label.name = "IntroBodyLabel"
+	intro_body_label.text = "\n".join(PackedStringArray(LevelData.INTRO_LINES))
+	intro_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro_body_label.custom_minimum_size = Vector2(640.0, 0.0)
+	intro_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_body_label.add_theme_font_size_override("font_size", 18)
+	intro_body_label.add_theme_color_override("font_color", Color("ede3d2"))
+	vbox.add_child(intro_body_label)
+
+	intro_prompt_label = Label.new()
+	intro_prompt_label.name = "IntroPromptLabel"
+	intro_prompt_label.text = "Press ENTER or SPACE to Escape"
+	intro_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	intro_prompt_label.add_theme_font_size_override("font_size", 18)
+	intro_prompt_label.add_theme_color_override("font_color", Color("ffd166"))
+	vbox.add_child(intro_prompt_label)
+
+
+func _build_end_overlay(parent: Control) -> void:
 	end_overlay = ColorRect.new()
 	end_overlay.name = "EndOverlay"
 	end_overlay.visible = false
 	end_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	end_overlay.color = Color(0.06, 0.06, 0.08, 0.68)
-	root_ctrl.add_child(end_overlay)
+	end_overlay.color = Color(0.03, 0.03, 0.05, 0.74)
+	parent.add_child(end_overlay)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	end_overlay.add_child(center)
 
 	var end_card := PanelContainer.new()
-	end_card.custom_minimum_size = Vector2(480, 210)
-	end_card.add_theme_stylebox_override("panel", _make_card_style(Color(0.11, 0.12, 0.16, 0.96), Color(0.76, 0.64, 0.42, 0.95)))
+	end_card.name = "EndCard"
+	end_card.custom_minimum_size = Vector2(560.0, 230.0)
+	end_card.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.075, 0.08, 0.115, 0.96), Color(0.74, 0.61, 0.38, 0.95), 2, 32, 24)
+	)
 	center.add_child(end_card)
 
 	var end_vbox := VBoxContainer.new()
@@ -415,9 +506,9 @@ func _build_ui() -> void:
 
 	end_title_label = Label.new()
 	end_title_label.name = "EndTitleLabel"
-	end_title_label.text = "VICTORY"
+	end_title_label.text = "ESCAPED THE CASTLE!"
 	end_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	end_title_label.add_theme_font_size_override("font_size", 36)
+	end_title_label.add_theme_font_size_override("font_size", 34)
 	end_vbox.add_child(end_title_label)
 
 	end_subtitle_label = Label.new()
@@ -430,7 +521,7 @@ func _build_ui() -> void:
 
 	end_prompt_label = Label.new()
 	end_prompt_label.name = "EndPromptLabel"
-	end_prompt_label.text = "Press R to Play Again"
+	end_prompt_label.text = "Press R or ENTER to Play Again"
 	end_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	end_prompt_label.add_theme_font_size_override("font_size", 18)
 	end_prompt_label.add_theme_color_override("font_color", Color("ffd166"))

@@ -1,84 +1,59 @@
 extends Node2D
 
-signal encounter_started(zone_index: int, zone_name: String)
-signal encounter_cleared(zone_index: int, zone_name: String)
-signal encounter_state_changed(zone_index: int, total_zones: int, active: bool, enemies_remaining: int)
 signal game_state_changed(new_state: int)
+signal key_state_changed(has_key: bool)
+signal gate_locked_feedback(message: String)
+signal level_stats_changed(kills: int, total_enemies: int)
 
 enum GameState {
+	TITLE,
+	INTRO,
 	PLAYING,
 	VICTORY,
 	DEFEAT,
 }
 
 const Player := preload("res://scripts/player.gd")
+const LevelData := preload("res://scripts/level1_data.gd")
 const EnemyScene := preload("res://scenes/enemy.tscn")
-const STREET_WIDTH := 3000.0
-const CAMERA_HEIGHT := 360.0
-const PLAYER_SPAWN := Vector2(330.0, 535.0)
-const WALKABLE_STREET := Rect2(28.0, 420.0, STREET_WIDTH - 56.0, 200.0)
+const CastleKeyScript := preload("res://scripts/castle_key.gd")
+const ExitGateScript := preload("res://scripts/exit_gate.gd")
 
-const ENCOUNTER_ZONES := [
-	{
-		"name": "Village Gate",
-		"trigger_min_x": 680.0,
-		"trigger_max_x": 1140.0,
-		"gate_x": 1140.0,
-		"is_boss_zone": false,
-		"spawns": [
-			{"variant": "goblin", "pos": Vector2(960.0, 480.0)},
-			{"variant": "goblin", "pos": Vector2(1040.0, 575.0)},
-			{"variant": "brute", "pos": Vector2(1080.0, 520.0)},
-		],
-	},
-	{
-		"name": "Market Row",
-		"trigger_min_x": 1520.0,
-		"trigger_max_x": 2060.0,
-		"gate_x": 2060.0,
-		"is_boss_zone": false,
-		"spawns": [
-			{"variant": "goblin", "pos": Vector2(1840.0, 470.0)},
-			{"variant": "goblin", "pos": Vector2(1910.0, 585.0)},
-			{"variant": "brute", "pos": Vector2(1960.0, 510.0)},
-			{"variant": "brute", "pos": Vector2(2010.0, 555.0)},
-		],
-	},
-	{
-		"name": "Stone Doorway",
-		"trigger_min_x": 2320.0,
-		"trigger_max_x": 2900.0,
-		"gate_x": 2900.0,
-		"is_boss_zone": true,
-		"spawns": [
-			{"variant": "goblin", "pos": Vector2(2660.0, 470.0)},
-			{"variant": "boss", "pos": Vector2(2780.0, 535.0)},
-		],
-	},
-]
+const STREET_WIDTH := LevelData.CORRIDOR_WIDTH
+const CAMERA_HEIGHT := LevelData.CAMERA_HEIGHT
+const PLAYER_SPAWN := LevelData.PLAYER_SPAWN
+const WALKABLE_STREET := LevelData.WALKABLE_BOUNDS
+const LOCKED_GATE_BOUNDS := Rect2(
+	WALKABLE_STREET.position.x,
+	WALKABLE_STREET.position.y,
+	(LevelData.EXIT_GATE_TRIGGER_X + 12.0) - WALKABLE_STREET.position.x,
+	WALKABLE_STREET.size.y
+)
 
-var game_state: GameState = GameState.PLAYING
-var current_zone_index := 0
-var zone_active := false
-var active_gate_x := -1.0
-var zone_enemies: Array[CharacterBody2D] = []
-var boss_enemy: CharacterBody2D = null
+var game_state: GameState = GameState.TITLE
+var has_key := false
+var level_enemies: Array[CharacterBody2D] = []
 var total_kills := 0
+var castle_key: Node2D = null
+var exit_gate: Node2D = null
 
 var shake_timer := 0.0
 var shake_duration := 0.0
 var shake_strength := 0.0
 var _shake_phase := 0.0
+var _locked_feedback_cooldown := 0.0
 
 @onready var actors: Node2D = $Actors
 @onready var player: Player = $Actors/Player
 @onready var camera: Camera2D = $Camera2D
+@onready var backdrop: Node2D = get_node_or_null("CastleBackdrop")
 @onready var hit_feedback: Node2D = get_node_or_null("HitFeedback")
 @onready var hud: CanvasLayer = get_node_or_null("HUD")
 
 
 func _ready() -> void:
-	player.ground_bounds = WALKABLE_STREET
+	player.position = PLAYER_SPAWN
+	player.ground_bounds = LOCKED_GATE_BOUNDS
 	if not player.died.is_connected(_on_player_died):
 		player.died.connect(_on_player_died)
 	if not player.attack_hit.is_connected(_on_player_attack_hit):
@@ -88,32 +63,87 @@ func _ready() -> void:
 	if not player.beast_mode_changed.is_connected(_on_player_beast_mode_changed):
 		player.beast_mode_changed.connect(_on_player_beast_mode_changed)
 
-	for child in actors.get_children():
-		if child != player and "ground_bounds" in child:
-			child.ground_bounds = WALKABLE_STREET
+	_ensure_interactables()
+	_apply_level_capabilities()
+	_spawn_level_entities()
 
 	if hud != null and hud.has_method("bind"):
 		hud.bind(self, player)
 
+	_set_game_state(GameState.TITLE, true)
+	key_state_changed.emit(has_key)
 	_update_camera()
-	_emit_encounter_state()
+	_emit_stats()
 
 
-func _physics_process(_delta: float) -> void:
-	if game_state != GameState.PLAYING:
-		if Input.is_action_just_pressed("restart"):
-			restart_run()
-		return
+func _physics_process(delta: float) -> void:
+	if _locked_feedback_cooldown > 0.0:
+		_locked_feedback_cooldown = maxf(_locked_feedback_cooldown - delta, 0.0)
 
-	if not zone_active and current_zone_index < ENCOUNTER_ZONES.size():
-		var zone: Dictionary = ENCOUNTER_ZONES[current_zone_index]
-		if player.position.x >= zone["trigger_min_x"] and player.position.x <= zone["trigger_max_x"]:
-			_start_encounter(current_zone_index)
+	match game_state:
+		GameState.TITLE:
+			if Input.is_action_just_pressed("confirm"):
+				start_intro()
+		GameState.INTRO:
+			if Input.is_action_just_pressed("confirm"):
+				begin_level()
+		GameState.VICTORY, GameState.DEFEAT:
+			if Input.is_action_just_pressed("restart") or Input.is_action_just_pressed("confirm"):
+				restart_run()
+		GameState.PLAYING:
+			pass
 
 
 func _process(delta: float) -> void:
 	_update_camera()
 	_update_camera_shake(delta)
+
+
+func is_playing() -> bool:
+	return game_state == GameState.PLAYING
+
+
+func start_intro() -> void:
+	if game_state != GameState.TITLE:
+		return
+	_set_game_state(GameState.INTRO)
+
+
+func begin_level() -> void:
+	if game_state != GameState.INTRO and game_state != GameState.TITLE:
+		return
+	_set_game_state(GameState.PLAYING)
+
+
+func restart_run() -> void:
+	_clear_level_entities()
+
+	has_key = false
+	total_kills = 0
+	_locked_feedback_cooldown = 0.0
+
+	shake_timer = 0.0
+	shake_duration = 0.0
+	shake_strength = 0.0
+	camera.offset = Vector2.ZERO
+
+	if hit_feedback != null and hit_feedback.has_method("clear_effects"):
+		hit_feedback.clear_effects()
+
+	player.reset_for_new_run(PLAYER_SPAWN, LOCKED_GATE_BOUNDS)
+	_apply_level_capabilities()
+	_ensure_interactables()
+	castle_key.reset()
+	exit_gate.reset()
+	_spawn_level_entities()
+
+	_set_game_state(GameState.PLAYING, true)
+	key_state_changed.emit(has_key)
+	_emit_stats()
+	_update_camera()
+	queue_redraw()
+	if hud != null and hud.has_method("reset_hud"):
+		hud.reset_hud()
 
 
 func add_camera_shake(strength: float, duration: float) -> void:
@@ -122,7 +152,7 @@ func add_camera_shake(strength: float, duration: float) -> void:
 	shake_timer = maxf(shake_timer, duration)
 
 
-func spawn_enemy(variant_name: String, spawn_pos: Vector2, bounds: Rect2 = WALKABLE_STREET) -> CharacterBody2D:
+func spawn_enemy(variant_name: String, spawn_pos: Vector2, bounds: Rect2 = LOCKED_GATE_BOUNDS) -> CharacterBody2D:
 	var enemy := EnemyScene.instantiate() as CharacterBody2D
 	enemy.variant = variant_name
 	enemy.position = spawn_pos.clamp(bounds.position, bounds.end)
@@ -133,73 +163,73 @@ func spawn_enemy(variant_name: String, spawn_pos: Vector2, bounds: Rect2 = WALKA
 	return enemy
 
 
-func restart_run() -> void:
-	for child in actors.get_children():
-		if child != player:
-			child.remove_from_group("enemies")
-			child.free()
+func collect_key() -> void:
+	if has_key or game_state != GameState.PLAYING:
+		return
+	has_key = true
+	player.ground_bounds = WALKABLE_STREET
+	if exit_gate != null and exit_gate.has_method("set_unlocked"):
+		exit_gate.set_unlocked(true)
+	key_state_changed.emit(true)
+	add_camera_shake(4.0, 0.14)
 
-	zone_enemies.clear()
-	boss_enemy = null
-	current_zone_index = 0
-	zone_active = false
-	active_gate_x = -1.0
-	total_kills = 0
-	game_state = GameState.PLAYING
 
-	shake_timer = 0.0
-	shake_duration = 0.0
-	shake_strength = 0.0
-	camera.offset = Vector2.ZERO
-
-	if hit_feedback != null and hit_feedback.has_method("clear_effects"):
-		hit_feedback.clear_effects()
-
-	player.reset_for_new_run(PLAYER_SPAWN, WALKABLE_STREET)
-	_update_camera()
-	queue_redraw()
-	game_state_changed.emit(game_state)
-	_emit_encounter_state()
-	if hud != null and hud.has_method("reset_hud"):
-		hud.reset_hud()
+func try_exit_gate() -> bool:
+	if game_state != GameState.PLAYING:
+		return false
+	if has_key:
+		add_camera_shake(6.0, 0.20)
+		_set_game_state(GameState.VICTORY)
+		return true
+	if _locked_feedback_cooldown <= 0.0:
+		_locked_feedback_cooldown = 1.1
+		gate_locked_feedback.emit("EXIT GATE LOCKED — FIND THE IRON KEY!")
+	return false
 
 
 func get_active_enemies_remaining() -> int:
 	var count := 0
-	for enemy in zone_enemies:
+	for enemy in level_enemies:
 		if is_instance_valid(enemy) and not enemy.get("is_dead"):
 			count += 1
 	return count
 
 
-func is_gate_locked() -> bool:
-	return zone_active and active_gate_x > 0.0
+func _ensure_interactables() -> void:
+	if castle_key == null or not is_instance_valid(castle_key):
+		castle_key = CastleKeyScript.new()
+		castle_key.name = "CastleKey"
+		actors.add_child(castle_key)
+		castle_key.setup(self, player, LevelData.KEY_POSITION)
+		castle_key.collected.connect(collect_key)
+
+	if exit_gate == null or not is_instance_valid(exit_gate):
+		exit_gate = ExitGateScript.new()
+		exit_gate.name = "ExitGate"
+		add_child(exit_gate)
+		exit_gate.setup(self, player)
+		exit_gate.escape_attempted.connect(try_exit_gate)
 
 
-func _start_encounter(index: int) -> void:
-	var zone: Dictionary = ENCOUNTER_ZONES[index]
-	zone_active = true
-	active_gate_x = zone["gate_x"]
-	zone_enemies.clear()
-	boss_enemy = null
+func _apply_level_capabilities() -> void:
+	if "beast_form_unlocked" in player:
+		player.set("beast_form_unlocked", bool(LevelData.CAPABILITIES.get("beast_form_unlocked", false)))
 
-	var locked_bounds := Rect2(
-		WALKABLE_STREET.position.x,
-		WALKABLE_STREET.position.y,
-		active_gate_x - WALKABLE_STREET.position.x,
-		WALKABLE_STREET.size.y
-	)
-	player.ground_bounds = locked_bounds
 
-	for spawn_info in zone["spawns"]:
-		var enemy := spawn_enemy(spawn_info["variant"], spawn_info["pos"], locked_bounds)
-		zone_enemies.append(enemy)
-		if enemy.get("is_boss"):
-			boss_enemy = enemy
+func _clear_level_entities() -> void:
+	for child in actors.get_children():
+		if child != player and child != castle_key:
+			if child.is_in_group("enemies"):
+				child.remove_from_group("enemies")
+			child.free()
+	level_enemies.clear()
 
-	queue_redraw()
-	encounter_started.emit(index, zone["name"])
-	_emit_encounter_state()
+
+func _spawn_level_entities() -> void:
+	_clear_level_entities()
+	for spawn_info in LevelData.ENEMY_SPAWNS:
+		var enemy := spawn_enemy(spawn_info["variant"], spawn_info["pos"], LOCKED_GATE_BOUNDS)
+		level_enemies.append(enemy)
 
 
 func _on_player_attack_hit(target: Node2D, amount: int) -> void:
@@ -219,47 +249,13 @@ func _on_player_beast_mode_changed(active: bool, _time_remaining: float) -> void
 		add_camera_shake(7.5, 0.22)
 
 
-func _on_enemy_died(enemy: Node2D) -> void:
+func _on_enemy_died(_enemy: Node2D) -> void:
 	if game_state != GameState.PLAYING:
 		return
-
 	total_kills += 1
-	player.add_orb(1)
-
-	if zone_active:
-		if boss_enemy != null and enemy == boss_enemy:
-			add_camera_shake(11.0, 0.30)
-			_clear_remaining_zone_minions()
-			_complete_current_zone()
-			_set_game_state(GameState.VICTORY)
-			return
-
-		var remaining := get_active_enemies_remaining()
-		_emit_encounter_state()
-		if remaining == 0:
-			_complete_current_zone()
-
-
-func _clear_remaining_zone_minions() -> void:
-	for enemy in zone_enemies:
-		if is_instance_valid(enemy) and not enemy.get("is_dead"):
-			enemy.is_dead = true
-			enemy.state = enemy.State.DEAD
-			enemy.velocity = Vector2.ZERO
-			enemy.knockback_velocity = Vector2.ZERO
-			enemy._update_visuals()
-
-
-func _complete_current_zone() -> void:
-	var cleared_index := current_zone_index
-	var zone_name: String = ENCOUNTER_ZONES[cleared_index]["name"]
-	zone_active = false
-	active_gate_x = -1.0
-	player.ground_bounds = WALKABLE_STREET
-	current_zone_index += 1
-	queue_redraw()
-	encounter_cleared.emit(cleared_index, zone_name)
-	_emit_encounter_state()
+	if player.get("beast_form_unlocked"):
+		player.add_orb(1)
+	_emit_stats()
 
 
 func _on_player_died() -> void:
@@ -267,20 +263,15 @@ func _on_player_died() -> void:
 		_set_game_state(GameState.DEFEAT)
 
 
-func _set_game_state(next_state: GameState) -> void:
-	if game_state == next_state:
+func _set_game_state(next_state: GameState, force_emit: bool = false) -> void:
+	if game_state == next_state and not force_emit:
 		return
 	game_state = next_state
 	game_state_changed.emit(game_state)
 
 
-func _emit_encounter_state() -> void:
-	encounter_state_changed.emit(
-		current_zone_index,
-		ENCOUNTER_ZONES.size(),
-		zone_active,
-		get_active_enemies_remaining()
-	)
+func _emit_stats() -> void:
+	level_stats_changed.emit(total_kills, level_enemies.size())
 
 
 func _update_camera() -> void:
@@ -305,43 +296,9 @@ func _update_camera_shake(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, STREET_WIDTH, 720), Color("899f9a"))
-	draw_rect(Rect2(0, 273, STREET_WIDTH, 149), Color("556a5a"))
-	draw_rect(Rect2(0, 403, STREET_WIDTH, 255), Color("ab916e"))
-	draw_rect(Rect2(0, 658, STREET_WIDTH, 62), Color("4b5e47"))
-	for segment in range(34):
-		var x := segment * 90
-		var offset := 12 * (segment % 3)
-		draw_line(Vector2(x, 432 + offset), Vector2(x + 48, 436 + offset), Color("cbb28b"), 3)
-		draw_line(Vector2(x + 22, 615 - offset), Vector2(x + 75, 613 - offset), Color("927756"), 3)
-
-	_draw_house(180, Color("bfaa8a"), Color("69455c"))
-	_draw_house(750, Color("d0b292"), Color("825b3e"))
-	_draw_house(1280, Color("d1be94"), Color("4f645c"))
-	_draw_house(1890, Color("c2a286"), Color("805351"))
-	_draw_house(2450, Color("d0bb9f"), Color("59465e"))
-	draw_rect(Rect2(2790, 245, 110, 161), Color("687077"))
-	draw_rect(Rect2(2824, 308, 42, 98), Color("313e46"))
-	draw_rect(Rect2(2775, 235, 140, 24), Color("515960"))
-
-	if is_gate_locked():
-		_draw_gate(active_gate_x)
-
-
-func _draw_gate(gate_x: float) -> void:
-	var bar_x := gate_x + 14.0
-	draw_rect(Rect2(bar_x - 6.0, 408.0, 12.0, 224.0), Color("4c3728"))
-	draw_rect(Rect2(bar_x - 10.0, 404.0, 20.0, 16.0), Color("b83a2d"))
-	draw_rect(Rect2(bar_x - 10.0, 620.0, 20.0, 16.0), Color("b83a2d"))
-	for rail_y in [445.0, 505.0, 565.0]:
-		draw_line(Vector2(bar_x - 12.0, rail_y), Vector2(bar_x + 12.0, rail_y), Color("d96b38"), 5.0)
-
-
-func _draw_house(x: float, walls: Color, roof: Color) -> void:
-	draw_rect(Rect2(x, 297, 194, 106), walls)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(x - 18, 300), Vector2(x + 97, 222), Vector2(x + 212, 300),
-	]), roof)
-	draw_rect(Rect2(x + 78, 341, 39, 62), Color("493e3a"))
-	draw_rect(Rect2(x + 23, 325, 29, 29), Color("e4c58a"))
-	draw_rect(Rect2(x + 144, 325, 29, 29), Color("e4c58a"))
+	if backdrop != null:
+		return
+	draw_rect(Rect2(0, 0, STREET_WIDTH, 720), Color("0e1018"))
+	draw_rect(Rect2(0, 240, STREET_WIDTH, 180), Color("1f222d"))
+	draw_rect(Rect2(0, 405, STREET_WIDTH, 245), Color("2b2c35"))
+	draw_rect(Rect2(0, 650, STREET_WIDTH, 70), Color("14151c"))

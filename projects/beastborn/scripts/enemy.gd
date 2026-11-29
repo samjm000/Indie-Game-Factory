@@ -19,6 +19,54 @@ enum State {
 const KNOCKBACK_DECAY := 820.0
 
 const VARIANT_STATS := {
+	"undead_guard": {
+		"max_health": 65,
+		"move_speed": 122.0,
+		"attack_damage": 16,
+		"attack_range": 84.0,
+		"attack_depth_tolerance": 32.0,
+		"telegraph_duration": 0.50,
+		"attack_duration": 0.15,
+		"recover_duration": 0.38,
+		"attack_cooldown": 0.90,
+		"knockback_force": 210.0,
+		"knockback_resistance": 0.85,
+		"invulnerability_duration": 0.15,
+		"preferred_standoff": 62.0,
+		"aggro_range": 520.0,
+		"visual_scale": 1.0,
+		"is_boss": false,
+		"is_flying": false,
+		"hover_height": 0.0,
+		"skin_color": Color(0.76, 0.75, 0.68, 1.0),
+		"armor_color": Color(0.18, 0.19, 0.24, 1.0),
+		"accent_color": Color(0.84, 0.22, 0.18, 1.0),
+		"weapon_color": Color(0.56, 0.60, 0.67, 1.0),
+	},
+	"bat": {
+		"max_health": 35,
+		"move_speed": 168.0,
+		"attack_damage": 10,
+		"attack_range": 74.0,
+		"attack_depth_tolerance": 36.0,
+		"telegraph_duration": 0.36,
+		"attack_duration": 0.14,
+		"recover_duration": 0.32,
+		"attack_cooldown": 0.78,
+		"knockback_force": 165.0,
+		"knockback_resistance": 1.25,
+		"invulnerability_duration": 0.14,
+		"preferred_standoff": 52.0,
+		"aggro_range": 560.0,
+		"visual_scale": 0.96,
+		"is_boss": false,
+		"is_flying": true,
+		"hover_height": 42.0,
+		"skin_color": Color(0.14, 0.11, 0.19, 1.0),
+		"armor_color": Color(0.24, 0.17, 0.32, 1.0),
+		"accent_color": Color(0.95, 0.24, 0.24, 1.0),
+		"weapon_color": Color(0.95, 0.24, 0.24, 1.0),
+	},
 	"goblin": {
 		"max_health": 50,
 		"move_speed": 135.0,
@@ -33,8 +81,11 @@ const VARIANT_STATS := {
 		"knockback_resistance": 1.0,
 		"invulnerability_duration": 0.15,
 		"preferred_standoff": 58.0,
+		"aggro_range": 620.0,
 		"visual_scale": 0.92,
 		"is_boss": false,
+		"is_flying": false,
+		"hover_height": 0.0,
 		"skin_color": Color(0.39, 0.56, 0.31, 1.0),
 		"armor_color": Color(0.42, 0.30, 0.22, 1.0),
 		"accent_color": Color(0.65, 0.24, 0.20, 1.0),
@@ -54,8 +105,11 @@ const VARIANT_STATS := {
 		"knockback_resistance": 0.55,
 		"invulnerability_duration": 0.15,
 		"preferred_standoff": 68.0,
+		"aggro_range": 620.0,
 		"visual_scale": 1.10,
 		"is_boss": false,
+		"is_flying": false,
+		"hover_height": 0.0,
 		"skin_color": Color(0.32, 0.45, 0.28, 1.0),
 		"armor_color": Color(0.28, 0.26, 0.31, 1.0),
 		"accent_color": Color(0.75, 0.42, 0.18, 1.0),
@@ -75,8 +129,11 @@ const VARIANT_STATS := {
 		"knockback_resistance": 0.25,
 		"invulnerability_duration": 0.15,
 		"preferred_standoff": 76.0,
+		"aggro_range": 700.0,
 		"visual_scale": 1.20,
 		"is_boss": true,
+		"is_flying": false,
+		"hover_height": 0.0,
 		"skin_color": Color(0.46, 0.26, 0.24, 1.0),
 		"armor_color": Color(0.20, 0.18, 0.24, 1.0),
 		"accent_color": Color(0.92, 0.25, 0.18, 1.0),
@@ -84,28 +141,31 @@ const VARIANT_STATS := {
 	},
 }
 
-@export_enum("goblin", "brute", "boss") var variant: String = "goblin"
+@export_enum("undead_guard", "bat", "goblin", "brute", "boss") var variant: String = "undead_guard"
 
 var ground_bounds: Rect2
 var facing := -1.0
 
-var max_health := 50
-var health := 50
-var move_speed := 135.0
-var attack_damage := 12
-var attack_range := 76.0
-var attack_depth_tolerance := 30.0
-var telegraph_duration := 0.45
-var attack_duration := 0.14
-var recover_duration := 0.35
-var attack_cooldown := 0.85
-var knockback_force := 190.0
-var knockback_resistance := 1.0
+var max_health := 65
+var health := 65
+var move_speed := 122.0
+var attack_damage := 16
+var attack_range := 84.0
+var attack_depth_tolerance := 32.0
+var telegraph_duration := 0.50
+var attack_duration := 0.15
+var recover_duration := 0.38
+var attack_cooldown := 0.90
+var knockback_force := 210.0
+var knockback_resistance := 0.85
 var invulnerability_duration := 0.15
-var preferred_standoff := 58.0
+var preferred_standoff := 62.0
+var aggro_range := 520.0
 var is_boss := false
+var is_flying := false
+var hover_height := 0.0
 
-var state: State = State.APPROACH
+var state: State = State.IDLE
 var state_timer := 0.0
 var attack_cooldown_timer := 0.0
 var invulnerability_timer := 0.0
@@ -113,15 +173,22 @@ var hit_flash_timer := 0.0
 var knockback_velocity := Vector2.ZERO
 var is_dead := false
 var _attack_applied := false
+var _aggroed := false
+var _anim_time := 0.0
 
 @onready var shadow: Polygon2D = $Shadow
 @onready var silhouette: Node2D = $Silhouette
-@onready var body_poly: Polygon2D = $Silhouette/Body
-@onready var armor_poly: Polygon2D = $Silhouette/Armor
-@onready var head_poly: Polygon2D = $Silhouette/Head
-@onready var boss_crown: Polygon2D = get_node_or_null("Silhouette/BossCrown")
-@onready var weapon_pivot: Node2D = $Silhouette/WeaponPivot
-@onready var weapon_poly: Polygon2D = $Silhouette/WeaponPivot/Weapon
+@onready var humanoid_visuals: Node2D = get_node_or_null("Silhouette/HumanoidVisuals")
+@onready var bat_visuals: Node2D = get_node_or_null("Silhouette/BatVisuals")
+@onready var bat_left_wing: Polygon2D = get_node_or_null("Silhouette/BatVisuals/LeftWing")
+@onready var bat_right_wing: Polygon2D = get_node_or_null("Silhouette/BatVisuals/RightWing")
+@onready var body_poly: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/Body")
+@onready var armor_poly: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/Armor")
+@onready var head_poly: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/Head")
+@onready var helm_crest: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/HelmCrest")
+@onready var boss_crown: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/BossCrown")
+@onready var weapon_pivot: Node2D = get_node_or_null("Silhouette/HumanoidVisuals/WeaponPivot")
+@onready var weapon_poly: Polygon2D = get_node_or_null("Silhouette/HumanoidVisuals/WeaponPivot/Weapon")
 @onready var telegraph_marker: Polygon2D = $Silhouette/TelegraphMarker
 @onready var slash_arc: Polygon2D = $Silhouette/SlashArc
 
@@ -132,7 +199,7 @@ func _ready() -> void:
 
 
 func apply_variant(variant_name: String) -> void:
-	variant = variant_name if VARIANT_STATS.has(variant_name) else "goblin"
+	variant = variant_name if VARIANT_STATS.has(variant_name) else "undead_guard"
 	var cfg: Dictionary = VARIANT_STATS[variant]
 	max_health = cfg["max_health"]
 	health = max_health
@@ -148,35 +215,54 @@ func apply_variant(variant_name: String) -> void:
 	knockback_resistance = cfg["knockback_resistance"]
 	invulnerability_duration = cfg["invulnerability_duration"]
 	preferred_standoff = cfg["preferred_standoff"]
+	aggro_range = cfg["aggro_range"]
 	is_boss = cfg["is_boss"]
+	is_flying = cfg["is_flying"]
+	hover_height = cfg["hover_height"]
 
 	if silhouette != null:
 		var s: float = cfg["visual_scale"]
 		silhouette.scale = Vector2(facing * s, s)
 		if shadow != null:
-			shadow.scale = Vector2(s, s)
+			var shadow_s: float = s * (0.72 if is_flying else 1.0)
+			shadow.scale = Vector2(shadow_s, shadow_s)
+		if humanoid_visuals != null:
+			humanoid_visuals.visible = not is_flying
+		if bat_visuals != null:
+			bat_visuals.visible = is_flying
 		if body_poly != null:
 			body_poly.color = cfg["skin_color"]
 		if armor_poly != null:
 			armor_poly.color = cfg["armor_color"]
 		if head_poly != null:
 			head_poly.color = cfg["skin_color"].lightened(0.08)
+		if helm_crest != null:
+			helm_crest.visible = (variant == "undead_guard")
 		if boss_crown != null:
 			boss_crown.visible = is_boss
 		if weapon_poly != null:
 			weapon_poly.color = cfg["weapon_color"]
 		if telegraph_marker != null:
-			telegraph_marker.color = cfg["accent_color"].lightened(0.35)
+			telegraph_marker.color = cfg["accent_color"].lightened(0.28)
+			telegraph_marker.position = Vector2(0.0, 42.0 if is_flying else 0.0)
+		if slash_arc != null:
+			slash_arc.color = Color(0.92, 0.28, 0.26, 0.78) if is_flying else Color(0.95, 0.72, 0.36, 0.75)
 	_update_visuals()
 
 
 func _physics_process(delta: float) -> void:
+	_anim_time += delta
 	_update_timers(delta)
 
 	if is_dead or state == State.DEAD:
 		velocity = knockback_velocity
 		move_and_slide()
 		_clamp_to_bounds()
+		_update_visuals()
+		return
+
+	if not _is_arena_playing():
+		velocity = Vector2.ZERO
 		_update_visuals()
 		return
 
@@ -191,7 +277,10 @@ func _physics_process(delta: float) -> void:
 
 	match state:
 		State.IDLE:
-			state = State.APPROACH
+			var dist := global_position.distance_to(target.global_position)
+			if _aggroed or dist <= aggro_range:
+				_aggroed = true
+				state = State.APPROACH
 			velocity = knockback_velocity
 		State.APPROACH:
 			_process_approach(target)
@@ -235,6 +324,7 @@ func can_attack() -> bool:
 func start_telegraph() -> bool:
 	if is_dead:
 		return false
+	_aggroed = true
 	state = State.TELEGRAPH
 	state_timer = telegraph_duration
 	_attack_applied = false
@@ -246,6 +336,10 @@ func start_telegraph() -> bool:
 func take_damage(amount: int, knockback_x: float = 0.0) -> bool:
 	if is_dead or amount <= 0 or invulnerability_timer > 0.0:
 		return false
+
+	_aggroed = true
+	if state == State.IDLE:
+		state = State.APPROACH
 
 	health = maxi(health - amount, 0)
 	invulnerability_timer = invulnerability_duration
@@ -279,7 +373,10 @@ func _process_approach(target: Node2D) -> void:
 
 	var move_vec := desired_pos - global_position
 	if move_vec.length() > 6.0:
-		velocity = move_vec.normalized() * move_speed + knockback_velocity
+		var speed_vec := move_vec.normalized() * move_speed
+		if is_flying:
+			speed_vec.y += sin(_anim_time * 5.2) * 32.0
+		velocity = speed_vec + knockback_velocity
 	else:
 		velocity = knockback_velocity
 
@@ -324,6 +421,16 @@ func _die() -> void:
 	died.emit(self)
 
 
+func _is_arena_playing() -> bool:
+	var actors_parent := get_parent()
+	if actors_parent == null:
+		return true
+	var arena := actors_parent.get_parent()
+	if arena != null and arena.has_method("is_playing"):
+		return bool(arena.is_playing())
+	return true
+
+
 func _find_player() -> Node2D:
 	var players := get_tree().get_nodes_in_group("player")
 	for node in players:
@@ -351,19 +458,36 @@ func _clamp_to_bounds() -> void:
 func _update_visuals() -> void:
 	if silhouette == null:
 		return
-	var visual_scale: float = VARIANT_STATS.get(variant, VARIANT_STATS["goblin"])["visual_scale"]
+	var visual_scale: float = VARIANT_STATS.get(variant, VARIANT_STATS["undead_guard"])["visual_scale"]
 	silhouette.scale = Vector2(facing * visual_scale, visual_scale)
 
 	if is_dead or state == State.DEAD:
+		silhouette.position.y = 0.0
 		silhouette.rotation_degrees = -88.0 * facing
-		silhouette.modulate = Color(0.45, 0.42, 0.42, 0.72)
+		silhouette.modulate = Color(0.45, 0.42, 0.46, 0.72)
 	else:
 		silhouette.rotation_degrees = 0.0
+		if is_flying:
+			var swoop_drop := 18.0 if (state == State.ATTACK or state == State.TELEGRAPH) else 0.0
+			var bob := sin(_anim_time * 9.0) * 6.5
+			silhouette.position.y = -(hover_height - swoop_drop) + bob
+			var flap := sin(_anim_time * 18.0) * 26.0
+			if state == State.TELEGRAPH:
+				flap = -34.0
+			elif state == State.ATTACK:
+				flap = 28.0
+			if bat_left_wing != null:
+				bat_left_wing.rotation_degrees = flap
+			if bat_right_wing != null:
+				bat_right_wing.rotation_degrees = -flap
+		else:
+			silhouette.position.y = 0.0
+
 		if hit_flash_timer > 0.0:
 			silhouette.modulate = Color(1.5, 0.85, 0.85, 1.0)
 		elif state == State.TELEGRAPH:
 			var pulse := 1.0 + 0.25 * sin(state_timer * 24.0)
-			silhouette.modulate = Color(1.22 * pulse, 0.86, 0.70, 1.0)
+			silhouette.modulate = Color(1.26 * pulse, 0.78, 0.72, 1.0)
 		else:
 			silhouette.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
@@ -387,10 +511,11 @@ func _update_visuals() -> void:
 func _draw() -> void:
 	if is_dead or is_boss or health >= max_health:
 		return
-	var visual_scale: float = VARIANT_STATS.get(variant, VARIANT_STATS["goblin"])["visual_scale"]
+	var visual_scale: float = VARIANT_STATS.get(variant, VARIANT_STATS["undead_guard"])["visual_scale"]
 	var bar_w := 46.0
 	var bar_h := 6.0
-	var bar_pos := Vector2(-bar_w * 0.5, -118.0 * visual_scale)
+	var top_offset := -104.0 if is_flying else -118.0
+	var bar_pos := Vector2(-bar_w * 0.5, top_offset * visual_scale)
 	var ratio := clampf(float(health) / maxf(float(max_health), 1.0), 0.0, 1.0)
 	draw_rect(Rect2(bar_pos - Vector2(1, 1), Vector2(bar_w + 2, bar_h + 2)), Color(0.08, 0.08, 0.10, 0.85))
-	draw_rect(Rect2(bar_pos, Vector2(bar_w * ratio, bar_h)), Color(0.88, 0.30, 0.25, 0.95))
+	draw_rect(Rect2(bar_pos, Vector2(bar_w * ratio, bar_h)), Color(0.88, 0.26, 0.24, 0.95))

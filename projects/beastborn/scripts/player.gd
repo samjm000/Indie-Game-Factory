@@ -18,7 +18,8 @@ const ATTACK_DAMAGE := 25
 const BEAST_DAMAGE_MULTIPLIER := 2.0
 const ATTACK_RANGE := 94.0
 const BEAST_ATTACK_RANGE := 108.0
-const ATTACK_DEPTH_TOLERANCE := 34.0
+const ATTACK_DEPTH_TOLERANCE := 38.0
+const ATTACK_REAR_OVERLAP := 12.0
 const ATTACK_DURATION := 0.22
 const ATTACK_ACTIVE_START := 0.04
 const ATTACK_ACTIVE_END := 0.16
@@ -41,6 +42,7 @@ var health := MAX_HEALTH
 var is_dead := false
 
 var orbs := 0
+var beast_form_unlocked := false
 var is_beast_mode := false
 var beast_timer := 0.0
 
@@ -92,6 +94,11 @@ func reset_for_new_run(spawn_pos: Vector2, bounds: Rect2) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not _is_arena_playing():
+		velocity = Vector2.ZERO
+		_update_visuals()
+		return
+
 	_update_timers(delta)
 
 	if is_dead:
@@ -146,7 +153,7 @@ func try_attack() -> bool:
 
 
 func add_orb(count: int = 1) -> void:
-	if is_dead or is_beast_mode or count <= 0:
+	if not beast_form_unlocked or is_dead or is_beast_mode or count <= 0:
 		return
 	var next_orbs := mini(orbs + count, ORBS_REQUIRED)
 	if next_orbs != orbs:
@@ -155,7 +162,7 @@ func add_orb(count: int = 1) -> void:
 
 
 func can_transform() -> bool:
-	return not is_dead and not is_beast_mode and orbs >= ORBS_REQUIRED
+	return beast_form_unlocked and not is_dead and not is_beast_mode and orbs >= ORBS_REQUIRED
 
 
 func try_transform() -> bool:
@@ -186,7 +193,17 @@ func is_target_in_attack_range(target: Node2D) -> bool:
 	var delta_pos: Vector2 = target.global_position - global_position
 	var forward_dist: float = delta_pos.x * facing
 	var depth_dist: float = absf(delta_pos.y)
-	return forward_dist >= 0.0 and forward_dist <= get_attack_range() and depth_dist <= ATTACK_DEPTH_TOLERANCE
+	return forward_dist >= -ATTACK_REAR_OVERLAP and forward_dist <= get_attack_range() and depth_dist <= ATTACK_DEPTH_TOLERANCE
+
+
+func _is_arena_playing() -> bool:
+	var actors_parent := get_parent()
+	if actors_parent == null:
+		return true
+	var arena := actors_parent.get_parent()
+	if arena != null and arena.has_method("is_playing"):
+		return bool(arena.is_playing())
+	return true
 
 
 func take_damage(amount: int, knockback_x: float = 0.0) -> bool:
