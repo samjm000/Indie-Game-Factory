@@ -49,10 +49,11 @@ func set_room(room_id: String) -> void:
 	_room_width = float(cfg.get("width", 1360.0))
 	_torch_color = cfg.get("torch_color", Color(1.0, 0.68, 0.28, 1.0))
 	var art_path: String = String(cfg.get("art_path", cfg.get("art", "res://assets/art/castle_corridor_bg.jpg")))
-	var tint: Color = cfg.get("ambient_tint", Color(1.0, 1.0, 1.0, 1.0))
+	var tint: Color = cfg.get("tint", cfg.get("ambient_tint", Color(1.0, 1.0, 1.0, 1.0)))
+	var torch_pts: Array = cfg.get("torches", [])
 
 	_rebuild_art(art_path, _room_width, tint)
-	_rebuild_torch_lights(_room_width, _torch_color)
+	_rebuild_torch_lights(_room_width, _torch_color, torch_pts)
 	queue_redraw()
 
 
@@ -146,12 +147,26 @@ func _rebuild_art(art_path: String, room_w: float, tint: Color) -> void:
 		_art_group.add_child(s2)
 
 
-func _rebuild_torch_lights(room_w: float, col: Color) -> void:
+func _rebuild_torch_lights(room_w: float, col: Color, custom_positions: Array = []) -> void:
 	for light in _torch_lights:
 		if is_instance_valid(light):
 			light.queue_free()
 	_torch_lights.clear()
 	if _lights_group == null or _light_tex == null:
+		return
+
+	if not custom_positions.is_empty():
+		for pt_pos: Variant in custom_positions:
+			if pt_pos is Vector2:
+				var pt := PointLight2D.new()
+				pt.texture = _light_tex
+				pt.position = pt_pos as Vector2
+				pt.color = col
+				pt.energy = 0.68
+				pt.texture_scale = 2.0
+				pt.blend_mode = Light2D.BLEND_MODE_ADD
+				_lights_group.add_child(pt)
+				_torch_lights.append(pt)
 		return
 
 	var count := clampi(int(round(room_w / 340.0)), 3, 7)

@@ -1,22 +1,13 @@
 extends Node2D
 
-## Articulated dark-fantasy 2D enemy rig for Undead Castle Guards and Night Bats.
-## Uses Magicraft-inspired bold dark ink outlines, 2-tone cel shading, smooth
-## limb/wing articulation, gradient crimson slash arcs, and per-part PNG swap slots.
+## Articulated dark-fantasy 2D enemy rig supporting ALL 15 Beastborne archetypes
+## (Goblin, Undead Guard, Skeleton Archer, Night Bat, Orc Raider, Orc Shieldbearer,
+## Horned Pig-Brute, Dark Mage, Crypt Necromancer, Crimson Vampire Thrall, and
+## all 5 Bosses including The Shakan) with bold ink outlines, 2-tone cel shading,
+## distinct silhouettes/weapons/shields, boss crowns, and Phase-2 enrage auras.
 
 const INK := Color(0.06, 0.05, 0.09, 1.0)
 const INK_W := 2.4
-
-const BONE_BASE := Color(0.84, 0.82, 0.74, 1.0)
-const BONE_SHADE := Color(0.56, 0.54, 0.48, 1.0)
-const IRON_BASE := Color(0.24, 0.26, 0.34, 1.0)
-const IRON_SHADE := Color(0.13, 0.14, 0.20, 1.0)
-const IRON_HI := Color(0.44, 0.48, 0.60, 1.0)
-const SURCOAT_BASE := Color(0.32, 0.11, 0.14, 1.0)
-const SURCOAT_SHADE := Color(0.18, 0.06, 0.09, 1.0)
-const BLADE_BASE := Color(0.68, 0.72, 0.80, 1.0)
-const BLADE_SHADE := Color(0.36, 0.40, 0.48, 1.0)
-const EYE_GLOW := Color(1.0, 0.24, 0.22, 1.0)
 
 const BAT_FUR := Color(0.16, 0.12, 0.22, 1.0)
 const BAT_FUR_SHADE := Color(0.09, 0.07, 0.14, 1.0)
@@ -25,8 +16,13 @@ const BAT_WING_SHADE := Color(0.17, 0.11, 0.25, 1.0)
 const BAT_WING_RIM := Color(0.42, 0.28, 0.56, 1.0)
 
 var anim_state := "idle"
+var _visual_style := "undead" # undead, goblin, bat, orc, orc_shield, brute, mage, vampire, shakan
+var _projectile_type := ""
 var _is_flying := false
 var _is_boss := false
+var _has_shield := false
+var _shield_broken := false
+var _is_enraged := false
 var _facing := -1.0
 var _visual_scale := 1.0
 var _time := 0.0
@@ -41,6 +37,17 @@ var _is_telegraph := false
 var _is_attacking := false
 var _is_dead := false
 var _hit_flash := 0.0
+
+# Dynamic archetype palette
+var _skin_col := Color(0.84, 0.82, 0.74, 1.0)
+var _skin_shade := Color(0.56, 0.54, 0.48, 1.0)
+var _armor_col := Color(0.24, 0.26, 0.34, 1.0)
+var _armor_shade := Color(0.13, 0.14, 0.20, 1.0)
+var _armor_hi := Color(0.46, 0.50, 0.62, 1.0)
+var _accent_col := Color(0.72, 0.18, 0.20, 1.0)
+var _accent_shade := Color(0.42, 0.09, 0.12, 1.0)
+var _weapon_col := Color(0.72, 0.76, 0.84, 1.0)
+var _eye_col := Color(1.0, 0.24, 0.22, 1.0)
 
 var _part_sprites: Dictionary = {}
 var _part_nodes: Dictionary = {}
@@ -78,6 +85,56 @@ func configure(is_flying: bool, is_boss: bool, visual_scale: float) -> void:
 		humanoid_root.visible = not is_flying
 	if bat_root != null:
 		bat_root.visible = is_flying
+	_redraw_all_parts()
+
+
+func configure_archetype(cfg: Dictionary) -> void:
+	_visual_style = String(cfg.get("visual_style", "undead"))
+	_projectile_type = String(cfg.get("projectile_type", ""))
+	_is_flying = bool(cfg.get("is_flying", false))
+	_is_boss = bool(cfg.get("is_boss", false))
+	_has_shield = bool(cfg.get("has_shield", false))
+	_shield_broken = false
+	_is_enraged = false
+	_visual_scale = float(cfg.get("visual_scale", 1.0))
+
+	_skin_col = cfg.get("skin_color", Color(0.84, 0.82, 0.74, 1.0))
+	_skin_shade = _skin_col.darkened(0.32)
+	_armor_col = cfg.get("armor_color", Color(0.24, 0.26, 0.34, 1.0))
+	_armor_shade = _armor_col.darkened(0.38)
+	_armor_hi = _armor_col.lightened(0.30)
+	_accent_col = cfg.get("accent_color", Color(0.72, 0.18, 0.20, 1.0))
+	_accent_shade = _accent_col.darkened(0.38)
+	_weapon_col = cfg.get("weapon_color", Color(0.72, 0.76, 0.84, 1.0))
+	_eye_col = _accent_col.lightened(0.25) if _visual_style in ["mage", "shakan"] else Color(1.0, 0.24, 0.22, 1.0)
+
+	if humanoid_root != null:
+		humanoid_root.visible = not _is_flying
+	if bat_root != null:
+		bat_root.visible = _is_flying
+	_redraw_all_parts()
+
+
+func set_shield_broken(broken: bool) -> void:
+	_shield_broken = broken
+	_spawn_burst(Vector2(18.0, -56.0), 8, false)
+	_redraw_all_parts()
+
+
+func set_enraged(enraged: bool) -> void:
+	_is_enraged = enraged
+	_spawn_burst(Vector2(0.0, -64.0), 12, true)
+	if fx_layer != null:
+		fx_layer.queue_redraw()
+
+
+func _redraw_all_parts() -> void:
+	for k: Variant in _part_nodes.keys():
+		var n: Node2D = _part_nodes[k]
+		if is_instance_valid(n):
+			n.queue_redraw()
+	if fx_layer != null:
+		fx_layer.queue_redraw()
 
 
 func set_part_texture(part_name: String, texture: Texture2D) -> void:
@@ -104,7 +161,7 @@ func trigger_hurt() -> void:
 
 
 func trigger_death() -> void:
-	_spawn_burst(Vector2(0.0, -48.0 if not _is_flying else -24.0), 9, true)
+	_spawn_burst(Vector2(0.0, -48.0 if not _is_flying else -24.0), 10, true)
 
 
 func trigger_attack() -> void:
@@ -138,15 +195,11 @@ func sync_state(
 	var target_move := clampf(move_ratio, 0.0, 1.0) if (state_name == "approach" and not is_dead) else 0.0
 	_move_blend = move_toward(_move_blend, target_move, delta * 9.0)
 	if _move_blend > 0.05:
-		_walk_phase += delta * lerpf(5.0, 9.5, _move_blend)
+		_walk_phase += delta * lerpf(5.0, 9.8, _move_blend)
 
 	_hurt_recoil = maxf(_hurt_recoil - delta * 4.6, 0.0)
 	_death_progress = minf(_death_progress + delta * 4.2, 1.0) if is_dead else 0.0
-
-	if _is_telegraph:
-		_telegraph_pulse = 0.5 + 0.5 * sin(_time * 26.0)
-	else:
-		_telegraph_pulse = 0.0
+	_telegraph_pulse = (0.5 + 0.5 * sin(_time * 26.0)) if _is_telegraph else 0.0
 
 	if _is_attacking:
 		_slash_progress = clampf(state_norm, 0.0, 1.0)
@@ -171,13 +224,16 @@ func _apply_pose(state_name: String, state_norm: float) -> void:
 	elif _is_telegraph:
 		var glow := 1.08 + 0.22 * _telegraph_pulse
 		modulate = Color(glow, 0.86, 0.82, 1.0)
+	elif _is_enraged:
+		var pulse := 0.5 + 0.5 * sin(_time * 9.0)
+		modulate = Color(1.16 + 0.12 * pulse, 0.86, 0.86, 1.0)
 	else:
 		modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	if _is_flying:
 		_pose_bat(state_name, state_norm)
 	else:
-		_pose_guard(state_name, state_norm)
+		_pose_humanoid(state_name, state_norm)
 
 	if fx_layer != null:
 		fx_layer.queue_redraw()
@@ -185,7 +241,7 @@ func _apply_pose(state_name: String, state_norm: float) -> void:
 		(_part_nodes["guard_cape"] as Node2D).queue_redraw()
 
 
-func _pose_guard(state_name: String, state_norm: float) -> void:
+func _pose_humanoid(state_name: String, state_norm: float) -> void:
 	if _is_dead:
 		var dp := _ease_out(_death_progress)
 		humanoid_root.position = Vector2(-12.0 * dp, 6.0 * dp)
@@ -200,21 +256,22 @@ func _pose_guard(state_name: String, state_norm: float) -> void:
 	var stride := sin(_walk_phase)
 	var lift := absf(cos(_walk_phase))
 
+	var hunch := 12.0 if _visual_style == "goblin" else (-4.0 if _visual_style == "shakan" else 0.0)
 	var bob := breath * 1.4 * (1.0 - _move_blend) - lift * 4.4 * _move_blend
-	var lean := 6.0 * _move_blend - _hurt_recoil * 20.0
+	var lean := hunch + 6.0 * _move_blend - _hurt_recoil * 20.0
 	var f_leg := stride * 28.0 * _move_blend
 	var b_leg := -stride * 28.0 * _move_blend
 	var b_arm := stride * 20.0 * _move_blend + 6.0
 	var f_arm := -stride * 16.0 * _move_blend + 4.0 + breath * 2.0
 	var wep := -16.0 + breath * 2.0
-	var head_rot := -lean * 0.3 + breath * 2.2
+	var head_rot := -lean * 0.25 + breath * 2.2
 	var cape_rot := 6.0 + _move_blend * 16.0 + sin(_time * 3.8 + _walk_phase * 0.5) * 4.5
 
 	match state_name:
 		"telegraph":
 			var p := _ease_out(clampf(state_norm * 1.4, 0.0, 1.0))
-			lean = lerpf(4.0, -16.0, p)
-			f_arm = lerpf(4.0, -118.0, p)
+			lean = lerpf(hunch + 4.0, -16.0, p)
+			f_arm = lerpf(4.0, -116.0 if _visual_style != "mage" else -74.0, p)
 			wep = lerpf(-16.0, -34.0, p)
 			b_arm = lerpf(6.0, 30.0, p)
 			f_leg = -10.0 * p
@@ -223,7 +280,7 @@ func _pose_guard(state_name: String, state_norm: float) -> void:
 		"attack":
 			var p := _ease_out(state_norm)
 			lean = lerpf(-16.0, 22.0, p)
-			f_arm = lerpf(-118.0, 68.0, p)
+			f_arm = lerpf(-116.0, 68.0 if _visual_style != "mage" else -26.0, p)
 			wep = lerpf(-34.0, 56.0, p)
 			b_arm = lerpf(30.0, -40.0, p)
 			f_leg = lerpf(-10.0, 20.0, p)
@@ -231,7 +288,7 @@ func _pose_guard(state_name: String, state_norm: float) -> void:
 			cape_rot = 30.0 + 14.0 * p
 		"recover":
 			var p := clampf(state_norm, 0.0, 1.0)
-			lean = lerpf(22.0, 2.0, p)
+			lean = lerpf(22.0, hunch + 2.0, p)
 			f_arm = lerpf(68.0, 8.0, p)
 			wep = lerpf(56.0, -14.0, p)
 			b_arm = lerpf(-40.0, 6.0, p)
@@ -298,7 +355,7 @@ func _spawn_burst(origin: Vector2, count: int, is_death: bool) -> void:
 	for i in range(count):
 		var ang := TAU * float(i) / float(max(count, 1)) + 0.35
 		var spd := (95.0 if is_death else 65.0) + float(i % 3) * 28.0
-		var col := BONE_BASE if (not _is_flying and i % 2 == 0) else (BAT_WING_RIM if _is_flying else Color(0.96, 0.44, 0.28, 1.0))
+		var col := _skin_col if (not _is_flying and i % 2 == 0) else (BAT_WING_RIM if _is_flying else _accent_col)
 		_burst_particles.append({
 			"pos": origin,
 			"vel": Vector2(cos(ang) * spd, sin(ang) * spd - 45.0),
@@ -325,7 +382,6 @@ func _update_burst(delta: float) -> void:
 
 
 func _build_rigs() -> void:
-	# --- Undead Castle Guard Rig ---
 	humanoid_root = Node2D.new()
 	humanoid_root.name = "HumanoidVisuals"
 	add_child(humanoid_root)
@@ -354,7 +410,6 @@ func _build_rigs() -> void:
 	guard_weapon = _make_joint("GuardWeaponPivot", guard_front_arm, Vector2(8.0, 22.0))
 	_attach_part("guard_weapon", guard_weapon, _draw_guard_weapon)
 
-	# --- Night Bat Rig ---
 	bat_root = Node2D.new()
 	bat_root.name = "BatVisuals"
 	bat_root.visible = false
@@ -373,7 +428,6 @@ func _build_rigs() -> void:
 	bat_body_pivot = _make_joint("BatBody", bat_root, Vector2(0.0, -32.0))
 	_attach_part("bat_body", bat_body_pivot, _draw_bat_body)
 
-	# --- Shared FX Layer (Telegraph Rune, Crimson Slash Arc, Bone/Spark Bursts) ---
 	fx_layer = Node2D.new()
 	fx_layer.name = "EnemyFxLayer"
 	fx_layer.z_index = 4
@@ -411,146 +465,293 @@ func _draw_ink_poly(canvas: CanvasItem, pts: PackedVector2Array, fill: Color, ou
 
 
 func _draw_guard_cape(c: CanvasItem) -> void:
+	if _visual_style in ["goblin", "orc", "orc_shield", "brute"] and not _is_boss:
+		return
 	var wave := sin(_time * 4.2 + _walk_phase * 0.5) * (3.5 + _move_blend * 3.5)
+	var cape_len := 66.0 if _visual_style in ["vampire", "shakan", "mage"] else 54.0
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-2.0, -2.0), Vector2(14.0, -2.0),
-		Vector2(10.0, 48.0), Vector2(-4.0 + wave * 0.4, 58.0),
-		Vector2(-16.0 + wave * 0.7, 46.0), Vector2(-24.0 + wave, 52.0),
-		Vector2(-20.0 + wave * 0.5, 22.0), Vector2(-14.0, 2.0),
-	]), SURCOAT_BASE)
+		Vector2(-2.0, -4.0), Vector2(16.0, -4.0),
+		Vector2(10.0, cape_len - 8.0), Vector2(-6.0 + wave * 0.4, cape_len + 4.0),
+		Vector2(-22.0 + wave * 0.7, cape_len - 6.0), Vector2(-28.0 + wave, cape_len),
+		Vector2(-22.0 + wave * 0.5, 22.0), Vector2(-14.0, 2.0),
+	]), _accent_col)
 	c.draw_colored_polygon(PackedVector2Array([
 		Vector2(-8.0, 6.0), Vector2(10.0, 4.0),
-		Vector2(8.0, 44.0), Vector2(-8.0 + wave * 0.4, 48.0),
-	]), SURCOAT_SHADE)
+		Vector2(8.0, cape_len - 10.0), Vector2(-10.0 + wave * 0.4, cape_len - 6.0),
+	]), _accent_shade)
 
 
 func _draw_guard_back_leg(c: CanvasItem) -> void:
+	var w := 9.0 if _visual_style == "brute" else 6.0
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-6.0, -2.0), Vector2(6.0, -2.0),
-		Vector2(6.0, 18.0), Vector2(11.0, 35.0),
-		Vector2(10.0, 38.0), Vector2(-6.0, 38.0), Vector2(-7.0, 18.0),
-	]), BONE_SHADE)
+		Vector2(-w, -2.0), Vector2(w, -2.0),
+		Vector2(w, 18.0), Vector2(w + 5.0, 35.0),
+		Vector2(w + 4.0, 38.0), Vector2(-w, 38.0), Vector2(-w - 1.0, 18.0),
+	]), _skin_shade)
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-7.0, 18.0), Vector2(8.0, 18.0),
-		Vector2(11.0, 38.0), Vector2(-7.0, 38.0),
-	]), IRON_SHADE, 2.0)
+		Vector2(-w - 1.0, 18.0), Vector2(w + 2.0, 18.0),
+		Vector2(w + 5.0, 38.0), Vector2(-w - 1.0, 38.0),
+	]), _armor_shade, 2.0)
 
 
 func _draw_guard_front_leg(c: CanvasItem) -> void:
+	var w := 10.0 if _visual_style == "brute" else 7.0
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-7.0, -2.0), Vector2(7.0, -2.0),
-		Vector2(7.0, 18.0), Vector2(13.0, 35.0),
-		Vector2(12.0, 38.0), Vector2(-7.0, 38.0), Vector2(-7.0, 18.0),
-	]), BONE_BASE)
+		Vector2(-w, -2.0), Vector2(w, -2.0),
+		Vector2(w, 18.0), Vector2(w + 6.0, 35.0),
+		Vector2(w + 5.0, 38.0), Vector2(-w, 38.0), Vector2(-w, 18.0),
+	]), _skin_col)
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-8.0, 17.0), Vector2(9.0, 17.0),
-		Vector2(12.0, 38.0), Vector2(-8.0, 38.0),
-	]), IRON_BASE, 2.0)
-	c.draw_line(Vector2(5.0, 19.0), Vector2(8.0, 34.0), IRON_HI, 1.8, true)
+		Vector2(-w - 1.0, 17.0), Vector2(w + 2.0, 17.0),
+		Vector2(w + 5.0, 38.0), Vector2(-w - 1.0, 38.0),
+	]), _armor_col, 2.0)
+	c.draw_line(Vector2(5.0, 19.0), Vector2(8.0, 34.0), _armor_hi, 1.8, true)
 
 
 func _draw_guard_back_arm(c: CanvasItem) -> void:
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-5.0, -4.0), Vector2(6.0, -4.0),
 		Vector2(7.0, 24.0), Vector2(-4.0, 24.0),
-	]), BONE_SHADE)
-	# Small dark-iron buckler/gauntlet
+	]), _skin_shade)
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-7.0, 12.0), Vector2(8.0, 12.0),
 		Vector2(8.0, 26.0), Vector2(-7.0, 26.0),
-	]), IRON_SHADE, 2.0)
+	]), _armor_shade, 2.0)
+
+	# Heavy Orc Tower Shield!
+	if _has_shield and not _shield_broken:
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(6.0, -24.0), Vector2(30.0, -20.0),
+			Vector2(34.0, 14.0), Vector2(20.0, 32.0),
+			Vector2(6.0, 24.0),
+		]), Color(0.38, 0.24, 0.14, 1.0), 2.6)
+		c.draw_rect(Rect2(14.0, -18.0, 12.0, 42.0), _armor_col)
+		c.draw_circle(Vector2(20.0, 4.0), 6.0, _accent_col)
+		c.draw_arc(Vector2(20.0, 4.0), 6.0, 0.0, TAU, 10, INK, 1.8, true)
 
 
 func _draw_guard_torso(c: CanvasItem) -> void:
-	# Rusted dark-iron breastplate over tattered crimson surcoat
-	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-19.0, -39.0), Vector2(20.0, -39.0),
-		Vector2(22.0, -17.0), Vector2(16.0, 6.0),
-		Vector2(-17.0, 6.0), Vector2(-21.0, -17.0),
-	]), IRON_BASE)
-	c.draw_colored_polygon(PackedVector2Array([
-		Vector2(-18.0, -37.0), Vector2(-2.0, -37.0),
-		Vector2(-3.0, 4.0), Vector2(-16.0, 4.0), Vector2(-19.0, -17.0),
-	]), IRON_SHADE)
-	# Rib/plate battle lines & specular edge
-	c.draw_line(Vector2(-12.0, -24.0), Vector2(14.0, -24.0), INK, 2.0, true)
-	c.draw_line(Vector2(-11.0, -15.0), Vector2(13.0, -15.0), INK, 1.8, true)
-	c.draw_line(Vector2(15.0, -34.0), Vector2(18.0, -16.0), IRON_HI, 2.0, true)
+	if _visual_style == "mage":
+		# Flowing dark sorcerer robes
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-18.0, -40.0), Vector2(18.0, -40.0),
+			Vector2(24.0, 18.0), Vector2(-24.0, 18.0),
+		]), _armor_col)
+		c.draw_colored_polygon(PackedVector2Array([
+			Vector2(-17.0, -38.0), Vector2(-2.0, -38.0),
+			Vector2(-2.0, 16.0), Vector2(-22.0, 16.0),
+		]), _armor_shade)
+		# Glowing rune sash
+		c.draw_rect(Rect2(-5.0, -36.0, 10.0, 50.0), _accent_col)
+		c.draw_rect(Rect2(-5.0, -36.0, 10.0, 50.0), INK, false, 1.8)
+		return
 
-	# Spiked undead shoulder pauldron
+	if _visual_style == "brute":
+		# Broad bare muscular horned pig-brute chest + leather cross straps (matching concept art!)
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-27.0, -44.0), Vector2(27.0, -44.0),
+			Vector2(29.0, -16.0), Vector2(22.0, 8.0),
+			Vector2(-22.0, 8.0), Vector2(-29.0, -16.0),
+		]), _skin_col)
+		c.draw_colored_polygon(PackedVector2Array([
+			Vector2(-26.0, -42.0), Vector2(-3.0, -42.0),
+			Vector2(-4.0, 6.0), Vector2(-21.0, 6.0), Vector2(-27.0, -16.0),
+		]), _skin_shade)
+		# Leather X harness & iron belt buckle
+		c.draw_line(Vector2(-22.0, -40.0), Vector2(20.0, 2.0), _armor_col, 7.0)
+		c.draw_line(Vector2(22.0, -40.0), Vector2(-20.0, 2.0), _armor_col, 7.0)
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-24.0, -4.0), Vector2(24.0, -4.0),
+			Vector2(22.0, 16.0), Vector2(-22.0, 16.0),
+		]), _accent_col, 2.2)
+		c.draw_circle(Vector2(2.0, 2.0), 7.0, Color(0.84, 0.78, 0.64, 1.0))
+		return
+
+	var bw := 22.0 if _visual_style in ["orc", "orc_shield", "shakan"] else (15.0 if _visual_style == "goblin" else 19.0)
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-25.0, -34.0), Vector2(-18.0, -47.0),
+		Vector2(-bw, -39.0), Vector2(bw + 1.0, -39.0),
+		Vector2(bw + 3.0, -17.0), Vector2(bw - 3.0, 6.0),
+		Vector2(-bw + 2.0, 6.0), Vector2(-bw - 2.0, -17.0),
+	]), _armor_col)
+	c.draw_colored_polygon(PackedVector2Array([
+		Vector2(-bw + 1.0, -37.0), Vector2(-2.0, -37.0),
+		Vector2(-3.0, 4.0), Vector2(-bw + 3.0, 4.0), Vector2(-bw, -17.0),
+	]), _armor_shade)
+	c.draw_line(Vector2(-12.0, -24.0), Vector2(14.0, -24.0), INK, 2.0, true)
+	c.draw_line(Vector2(bw - 4.0, -34.0), Vector2(bw - 1.0, -16.0), _armor_hi, 2.0, true)
+
+	# High crimson collar for Vampire / Shakan
+	if _visual_style in ["vampire", "shakan"]:
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-22.0, -36.0), Vector2(-26.0, -58.0),
+			Vector2(-6.0, -42.0), Vector2(10.0, -42.0),
+			Vector2(22.0, -56.0), Vector2(20.0, -36.0),
+		]), _accent_col, 2.2)
+
+	# Shoulder pauldron & tabard
+	_draw_ink_poly(c, PackedVector2Array([
+		Vector2(-bw - 6.0, -34.0), Vector2(-bw + 1.0, -47.0),
 		Vector2(-5.0, -43.0), Vector2(4.0, -34.0),
-		Vector2(-10.0, -24.0), Vector2(-24.0, -26.0),
-	]), IRON_BASE, 2.2)
-	# Tattered surcoat tabard hanging below belt
+		Vector2(-10.0, -24.0), Vector2(-bw - 5.0, -26.0),
+	]), _armor_col, 2.2)
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-14.0, -6.0), Vector2(15.0, -6.0),
-		Vector2(13.0, 14.0), Vector2(3.0, 9.0),
-		Vector2(-4.0, 16.0), Vector2(-13.0, 10.0),
-	]), SURCOAT_BASE, 2.0)
+		Vector2(13.0, 15.0), Vector2(3.0, 9.0),
+		Vector2(-4.0, 17.0), Vector2(-13.0, 10.0),
+	]), _accent_col, 2.0)
 
 
 func _draw_guard_head(c: CanvasItem) -> void:
-	# Undead skull under battered iron castle helm
+	if _visual_style == "goblin":
+		# Pointy goblin ears + fierce green face + jagged grin (matching concept art!)
+		_draw_ink_poly(c, PackedVector2Array([Vector2(-10, -16), Vector2(-32, -26), Vector2(-14, -8)]), _skin_col, 2.2)
+		_draw_ink_poly(c, PackedVector2Array([Vector2(10, -16), Vector2(26, -24), Vector2(12, -9)]), _skin_col, 2.2)
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-12, -2), Vector2(-14, -18), Vector2(-8, -28),
+			Vector2(10, -27), Vector2(18, -14), Vector2(13, -2),
+		]), _skin_col)
+		c.draw_rect(Rect2(3.0, -19.0, 8.0, 6.0), Color(1.0, 0.88, 0.24, 1.0))
+		c.draw_rect(Rect2(6.0, -17.5, 3.5, 3.5), INK)
+		c.draw_line(Vector2(2.0, -8.0), Vector2(14.0, -6.0), Color(0.95, 0.94, 0.86, 1.0), 2.2)
+		return
+
+	if _visual_style == "brute":
+		# Horned Pig-Brute boar head, snout, tusks, iron bull-horned helmet!
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-16, -2), Vector2(-18, -22), Vector2(-12, -34),
+			Vector2(14, -34), Vector2(22, -16), Vector2(18, -2),
+		]), _skin_col)
+		# Snout & lower tusks
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(10, -18), Vector2(26, -16), Vector2(25, -6), Vector2(10, -6),
+		]), _skin_col.lightened(0.08), 2.2)
+		c.draw_colored_polygon(PackedVector2Array([Vector2(16, -6), Vector2(24, -16), Vector2(20, -4)]), Color(0.96, 0.94, 0.84, 1.0))
+		c.draw_rect(Rect2(4.0, -23.0, 8.0, 5.0), Color(1.0, 0.82, 0.24, 1.0))
+		# Iron horned cap
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-19, -22), Vector2(-16, -36), Vector2(0, -42), Vector2(16, -36), Vector2(20, -22),
+		]), _armor_col, 2.4)
+		# Curved bull horns!
+		_draw_ink_poly(c, PackedVector2Array([Vector2(-14, -30), Vector2(-28, -46), Vector2(-20, -48), Vector2(-8, -34)]), Color(0.90, 0.86, 0.74, 1.0), 2.0)
+		_draw_ink_poly(c, PackedVector2Array([Vector2(12, -30), Vector2(28, -46), Vector2(20, -48), Vector2(6, -34)]), Color(0.90, 0.86, 0.74, 1.0), 2.0)
+		if _is_boss:
+			_draw_boss_crown(c, -44.0)
+		return
+
+	if _visual_style == "mage":
+		# Pointed dark sorcerer hood + shadowed face + glowing arcane eyes
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-18, -4), Vector2(-20, -24), Vector2(-6, -46),
+			Vector2(16, -30), Vector2(18, -4),
+		]), _armor_col, 2.4)
+		c.draw_colored_polygon(PackedVector2Array([
+			Vector2(-10, -6), Vector2(-10, -26), Vector2(13, -24), Vector2(12, -6),
+		]), INK)
+		c.draw_rect(Rect2(2.0, -20.0, 6.0, 4.0), _eye_col)
+		c.draw_rect(Rect2(-6.0, -20.0, 5.0, 4.0), _eye_col)
+		if _is_boss:
+			_draw_boss_crown(c, -46.0)
+		return
+
+	# Undead, Orc, Vampire, Shakan head
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-12.0, -2.0), Vector2(-14.0, -16.0),
 		Vector2(-10.0, -28.0), Vector2(11.0, -28.0),
 		Vector2(16.0, -15.0), Vector2(13.0, -2.0),
-	]), BONE_BASE)
+	]), _skin_col)
 	c.draw_colored_polygon(PackedVector2Array([
 		Vector2(-12.0, -4.0), Vector2(-13.0, -16.0),
 		Vector2(-2.0, -16.0), Vector2(-2.0, -4.0),
-	]), BONE_SHADE)
-	# Hollow eye socket + glowing crimson eye
+	]), _skin_shade)
 	c.draw_rect(Rect2(2.0, -18.0, 10.0, 7.0), INK)
-	c.draw_rect(Rect2(5.0, -16.5, 5.0, 4.0), EYE_GLOW)
-	# Teeth lines
+	c.draw_rect(Rect2(5.0, -16.5, 5.0, 4.0), _eye_col)
 	c.draw_line(Vector2(2.0, -7.0), Vector2(12.0, -7.0), INK, 1.8, true)
 
-	# Dark iron castle helm + visor brow
+	if _visual_style in ["orc", "orc_shield"]:
+		# Orc tusks & spiked iron helm
+		c.draw_colored_polygon(PackedVector2Array([Vector2(11, -5), Vector2(17, -14), Vector2(15, -4)]), Color(0.95, 0.93, 0.84, 1.0))
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-17, -16), Vector2(-15, -33), Vector2(0, -40), Vector2(15, -33), Vector2(18, -18),
+		]), _armor_col, 2.4)
+	elif _visual_style in ["vampire", "shakan"]:
+		# Sleek swept black aristocratic vampire hair + Shakan's obsidian crown
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-16, -12), Vector2(-18, -32), Vector2(0, -36),
+			Vector2(15, -30), Vector2(14, -20), Vector2(-6, -24),
+		]), Color(0.08, 0.06, 0.12, 1.0), 2.2)
+		if _visual_style == "shakan" or _is_boss:
+			_draw_boss_crown(c, -36.0)
+	else:
+		# Castle iron helm
+		_draw_ink_poly(c, PackedVector2Array([
+			Vector2(-17.0, -14.0), Vector2(-15.0, -31.0),
+			Vector2(0.0, -37.0), Vector2(15.0, -31.0),
+			Vector2(19.0, -18.0), Vector2(2.0, -21.0),
+			Vector2(-10.0, -18.0),
+		]), _armor_col, 2.4)
+		c.draw_line(Vector2(-4.0, -33.0), Vector2(12.0, -28.0), _armor_hi, 2.0, true)
+		if _is_boss:
+			_draw_boss_crown(c, -38.0)
+
+
+func _draw_boss_crown(c: CanvasItem, top_y: float) -> void:
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-17.0, -14.0), Vector2(-15.0, -31.0),
-		Vector2(0.0, -37.0), Vector2(15.0, -31.0),
-		Vector2(19.0, -18.0), Vector2(2.0, -21.0),
-		Vector2(-10.0, -18.0),
-	]), IRON_BASE, 2.4)
-	c.draw_line(Vector2(-4.0, -33.0), Vector2(12.0, -28.0), IRON_HI, 2.0, true)
+		Vector2(-14, top_y), Vector2(-16, top_y - 16), Vector2(-6, top_y - 7),
+		Vector2(0, top_y - 22), Vector2(6, top_y - 7), Vector2(16, top_y - 16), Vector2(14, top_y),
+	]), Color(0.95, 0.76, 0.24, 1.0), 2.0)
 
 
 func _draw_guard_front_arm(c: CanvasItem) -> void:
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-5.0, -4.0), Vector2(6.0, -4.0),
 		Vector2(9.0, 23.0), Vector2(-2.0, 24.0),
-	]), BONE_BASE)
+	]), _skin_col)
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-4.0, 9.0), Vector2(9.0, 8.0),
 		Vector2(10.0, 23.0), Vector2(-2.0, 24.0),
-	]), IRON_BASE, 2.0)
+	]), _armor_col, 2.0)
 
 
 func _draw_guard_weapon(c: CanvasItem) -> void:
-	# Notched dark-castle cleaver blade
+	if _visual_style == "brute":
+		# Massive spiked iron mace (matching concept art!)
+		c.draw_line(Vector2(0.0, 12.0), Vector2(4.0, -46.0), Color(0.36, 0.24, 0.14, 1.0), 6.0)
+		c.draw_circle(Vector2(4.0, -52.0), 15.0, _weapon_col)
+		c.draw_arc(Vector2(4.0, -52.0), 15.0, 0.0, TAU, 16, INK, 2.6, true)
+		for i in range(6):
+			var a := TAU * float(i) / 6.0
+			var base := Vector2(4.0, -52.0) + Vector2(cos(a), sin(a)) * 13.0
+			var tip := Vector2(4.0, -52.0) + Vector2(cos(a), sin(a)) * 24.0
+			c.draw_line(base, tip, INK, 4.0)
+			c.draw_line(base, tip, Color(0.92, 0.94, 0.98, 1.0), 2.0)
+		return
+
+	if _visual_style == "mage":
+		# Runed sorcerer staff with glowing crystal orb
+		c.draw_line(Vector2(0.0, 22.0), Vector2(2.0, -64.0), Color(0.32, 0.20, 0.14, 1.0), 5.0)
+		c.draw_circle(Vector2(2.0, -72.0), 18.0, Color(_accent_col.r, _accent_col.g, _accent_col.b, 0.30))
+		c.draw_circle(Vector2(2.0, -72.0), 9.5, _weapon_col)
+		c.draw_arc(Vector2(2.0, -72.0), 9.5, 0.0, TAU, 14, INK, 2.0, true)
+		return
+
+	if _projectile_type == "arrow":
+		# Curved wooden skeleton warbow
+		c.draw_arc(Vector2(4.0, -24.0), 26.0, -1.35, 1.35, 14, Color(0.56, 0.36, 0.18, 1.0), 4.5, true)
+		c.draw_line(Vector2(10.0, -49.0), Vector2(10.0, 1.0), Color(0.88, 0.86, 0.80, 0.8), 1.6)
+		return
+
+	# Sword / Cleaver / Shakan Crimson-Gold Blade
+	var blade_len := -68.0 if _visual_style in ["shakan", "vampire"] or _is_boss else (-42.0 if _visual_style == "goblin" else -56.0)
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-4.0, -2.0), Vector2(6.0, -2.0),
-		Vector2(10.0, -44.0), Vector2(2.0, -58.0),
-		Vector2(-5.0, -48.0), Vector2(-2.0, -34.0),
-		Vector2(-6.0, -26.0),
-	]), BLADE_BASE, 2.3)
-	c.draw_colored_polygon(PackedVector2Array([
-		Vector2(-3.5, -4.0), Vector2(1.0, -4.0),
-		Vector2(1.5, -52.0), Vector2(-4.0, -46.0),
-	]), BLADE_SHADE)
-	c.draw_line(Vector2(5.0, -6.0), Vector2(8.0, -42.0), Color(0.92, 0.94, 0.98, 0.9), 1.8, true)
-	# Iron crossguard & pommel
+		Vector2(9.0, blade_len + 14.0), Vector2(2.0, blade_len),
+		Vector2(-5.0, blade_len + 10.0), Vector2(-3.0, -24.0),
+	]), _weapon_col, 2.3)
+	c.draw_line(Vector2(4.5, -6.0), Vector2(7.0, blade_len + 14.0), Color(1.0, 0.98, 0.96, 0.88), 1.8, true)
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-12.0, -3.0), Vector2(13.0, -3.0),
 		Vector2(10.0, 4.0), Vector2(-9.0, 4.0),
-	]), IRON_BASE, 2.0)
-	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-3.0, 4.0), Vector2(4.0, 4.0),
-		Vector2(4.0, 14.0), Vector2(-3.0, 14.0),
-	]), IRON_SHADE, 1.8)
+	]), _accent_col if _visual_style == "shakan" else _armor_col, 2.0)
 
 
 func _draw_bat_left_wing(c: CanvasItem) -> void:
@@ -600,15 +801,15 @@ func _draw_bat_body(c: CanvasItem) -> void:
 		Vector2(-11.0, -10.0), Vector2(-1.0, -10.0),
 		Vector2(-1.0, 13.0), Vector2(-12.0, 5.0),
 	]), BAT_FUR_SHADE)
-	# Glowing crimson eyes & tiny white fangs
-	c.draw_rect(Rect2(-8.0, -10.0, 5.0, 4.0), EYE_GLOW)
-	c.draw_rect(Rect2(3.0, -10.0, 5.0, 4.0), EYE_GLOW)
-	c.draw_colored_polygon(PackedVector2Array([Vector2(-5.0, -2.0), Vector2(-2.0, -2.0), Vector2(-3.5, 4.0)]), BONE_BASE)
-	c.draw_colored_polygon(PackedVector2Array([Vector2(2.0, -2.0), Vector2(5.0, -2.0), Vector2(3.5, 4.0)]), BONE_BASE)
+	c.draw_rect(Rect2(-8.0, -10.0, 5.0, 4.0), Color(1.0, 0.24, 0.22, 1.0))
+	c.draw_rect(Rect2(3.0, -10.0, 5.0, 4.0), Color(1.0, 0.24, 0.22, 1.0))
 
 
 func _draw_fx_layer() -> void:
-	# 1. Overhead Telegraph Warning Rune
+	if _is_enraged and not _is_dead:
+		var pulse := 0.8 + 0.2 * sin(_time * 8.0)
+		fx_layer.draw_circle(Vector2(0.0, -56.0), 54.0 * pulse, Color(0.95, 0.14, 0.20, 0.16))
+
 	if _is_telegraph:
 		var top_y := -82.0 if _is_flying else -134.0
 		var pulse_s := 1.0 + 0.18 * _telegraph_pulse
@@ -622,17 +823,15 @@ func _draw_fx_layer() -> void:
 		]), Color(1.0, 0.36, 0.24, 1.0), 1.8)
 		fx_layer.draw_circle(p + Vector2(0.0, 9.0 * pulse_s), 3.2 * pulse_s, Color(1.0, 0.85, 0.45, 1.0))
 
-	# 2. Crimson Enemy Cleave / Swoop Slash Ribbon
 	if _slash_alpha > 0.02 and not _is_dead:
 		var center := Vector2(14.0, -34.0 if _is_flying else -58.0)
 		var r_in := 30.0 if _is_flying else 42.0
 		var r_out := 60.0 if _is_flying else 78.0
 		var a0 := deg_to_rad(-102.0)
 		var a1 := deg_to_rad(lerpf(-40.0, 56.0, _ease_out(_slash_progress)))
-		_draw_crescent_arc(fx_layer, center, r_in, r_out, a0, a1, Color(0.95, 0.22, 0.20, 0.68 * _slash_alpha))
-		_draw_crescent_arc(fx_layer, center, r_in + 10.0, r_out - 4.0, lerpf(a0, a1, 0.25), a1, Color(1.0, 0.72, 0.44, 0.90 * _slash_alpha))
+		_draw_crescent_arc(fx_layer, center, r_in, r_out, a0, a1, Color(_accent_col.r, _accent_col.g, _accent_col.b, 0.68 * _slash_alpha))
+		_draw_crescent_arc(fx_layer, center, r_in + 10.0, r_out - 4.0, lerpf(a0, a1, 0.25), a1, Color(1.0, 0.78, 0.48, 0.90 * _slash_alpha))
 
-	# 3. Impact Bone & Spark Burst Particles
 	for p in _burst_particles:
 		var t := clampf(float(p["age"]) / maxf(float(p["life"]), 0.001), 0.0, 1.0)
 		var col: Color = p["col"]
