@@ -5,6 +5,9 @@ signal damaged(amount: int, current_health: int, max_health: int)
 signal died()
 signal attack_started()
 signal attack_hit(target: Node2D, amount: int)
+signal jumped()
+signal landed()
+signal footstep()
 signal orbs_changed(current_orbs: int, required_orbs: int)
 signal beast_mode_changed(active: bool, time_remaining: float)
 
@@ -53,6 +56,7 @@ var invulnerability_timer := 0.0
 var hit_flash_timer := 0.0
 var knockback_velocity := Vector2.ZERO
 var _hit_targets: Dictionary = {}
+var _footstep_timer := 0.0
 
 @onready var silhouette: Node2D = $Silhouette
 @onready var sword_pivot: Node2D = get_node_or_null("Silhouette/SwordPivot")
@@ -133,6 +137,13 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_clamp_to_bounds()
 	_update_jump(delta, not is_attacking)
+	if not is_attacking and is_zero_approx(jump_height) and direction.length() > 0.1:
+		_footstep_timer -= delta
+		if _footstep_timer <= 0.0:
+			_footstep_timer = 0.28
+			footstep.emit()
+	else:
+		_footstep_timer = minf(_footstep_timer, 0.06)
 	_update_visuals()
 
 
@@ -283,12 +294,16 @@ func _update_timers(delta: float) -> void:
 
 
 func _update_jump(delta: float, allow_jump_input: bool) -> void:
+	var was_airborne := jump_height > 0.0
 	if allow_jump_input and Input.is_action_just_pressed("jump") and is_zero_approx(jump_height):
 		jump_speed = JUMP_SPEED
+		jumped.emit()
 	if jump_speed != 0.0 or jump_height > 0.0:
 		jump_height = maxf(jump_height + jump_speed * delta, 0.0)
 		jump_speed = jump_speed - JUMP_GRAVITY * delta if jump_height > 0.0 else 0.0
 		silhouette.position.y = -jump_height
+		if was_airborne and is_zero_approx(jump_height):
+			landed.emit()
 
 
 func _clamp_to_bounds() -> void:

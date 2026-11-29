@@ -18,6 +18,7 @@ const LevelData := preload("res://scripts/level1_data.gd")
 const EnemyScene := preload("res://scenes/enemy.tscn")
 const CastleKeyScript := preload("res://scripts/castle_key.gd")
 const ExitGateScript := preload("res://scripts/exit_gate.gd")
+const SfxManagerScript := preload("res://scripts/sfx_manager.gd")
 
 const STREET_WIDTH := LevelData.CORRIDOR_WIDTH
 const CAMERA_HEIGHT := LevelData.CAMERA_HEIGHT
@@ -36,6 +37,7 @@ var level_enemies: Array[CharacterBody2D] = []
 var total_kills := 0
 var castle_key: Node2D = null
 var exit_gate: Node2D = null
+var sfx: Node = null
 
 var shake_timer := 0.0
 var shake_duration := 0.0
@@ -56,13 +58,22 @@ func _ready() -> void:
 	player.ground_bounds = LOCKED_GATE_BOUNDS
 	if not player.died.is_connected(_on_player_died):
 		player.died.connect(_on_player_died)
+	if not player.attack_started.is_connected(_on_player_attack_started):
+		player.attack_started.connect(_on_player_attack_started)
 	if not player.attack_hit.is_connected(_on_player_attack_hit):
 		player.attack_hit.connect(_on_player_attack_hit)
 	if not player.damaged.is_connected(_on_player_damaged):
 		player.damaged.connect(_on_player_damaged)
+	if not player.jumped.is_connected(_on_player_jumped):
+		player.jumped.connect(_on_player_jumped)
+	if not player.landed.is_connected(_on_player_landed):
+		player.landed.connect(_on_player_landed)
+	if not player.footstep.is_connected(_on_player_footstep):
+		player.footstep.connect(_on_player_footstep)
 	if not player.beast_mode_changed.is_connected(_on_player_beast_mode_changed):
 		player.beast_mode_changed.connect(_on_player_beast_mode_changed)
 
+	_ensure_sfx()
 	_ensure_interactables()
 	_apply_level_capabilities()
 	_spawn_level_entities()
@@ -106,12 +117,14 @@ func is_playing() -> bool:
 func start_intro() -> void:
 	if game_state != GameState.TITLE:
 		return
+	_play_sfx("ui_confirm", 0.98, 1.02)
 	_set_game_state(GameState.INTRO)
 
 
 func begin_level() -> void:
 	if game_state != GameState.INTRO and game_state != GameState.TITLE:
 		return
+	_play_sfx("ui_confirm", 1.02, 1.06)
 	_set_game_state(GameState.PLAYING)
 
 
@@ -159,6 +172,8 @@ func spawn_enemy(variant_name: String, spawn_pos: Vector2, bounds: Rect2 = LOCKE
 	enemy.ground_bounds = bounds
 	if enemy.has_signal("died"):
 		enemy.died.connect(_on_enemy_died)
+	if enemy.has_signal("telegraph_started"):
+		enemy.telegraph_started.connect(_on_enemy_telegraph_started)
 	actors.add_child(enemy)
 	return enemy
 
@@ -171,6 +186,8 @@ func collect_key() -> void:
 	if exit_gate != null and exit_gate.has_method("set_unlocked"):
 		exit_gate.set_unlocked(true)
 	key_state_changed.emit(true)
+	_play_sfx("key_pickup", 1.0, 1.0)
+	_play_sfx("gate_open", 0.98, 1.02, -3.5)
 	add_camera_shake(4.0, 0.14)
 
 
@@ -179,10 +196,12 @@ func try_exit_gate() -> bool:
 		return false
 	if has_key:
 		add_camera_shake(6.0, 0.20)
+		_play_sfx("victory", 1.0, 1.0)
 		_set_game_state(GameState.VICTORY)
 		return true
 	if _locked_feedback_cooldown <= 0.0:
 		_locked_feedback_cooldown = 1.1
+		_play_sfx("gate_locked", 0.96, 1.04)
 		gate_locked_feedback.emit("EXIT GATE LOCKED — FIND THE IRON KEY!")
 	return false
 
@@ -193,6 +212,18 @@ func get_active_enemies_remaining() -> int:
 		if is_instance_valid(enemy) and not enemy.get("is_dead"):
 			count += 1
 	return count
+
+
+func _ensure_sfx() -> void:
+	if sfx == null or not is_instance_valid(sfx):
+		sfx = SfxManagerScript.new()
+		sfx.name = "SfxManager"
+		add_child(sfx)
+
+
+func _play_sfx(sfx_name: String, pitch_min: float = 0.96, pitch_max: float = 1.04, volume_db: float = 0.0) -> void:
+	if sfx != null and sfx.has_method("play"):
+		sfx.play(sfx_name, pitch_min, pitch_max, volume_db)
 
 
 func _ensure_interactables() -> void:
@@ -232,15 +263,33 @@ func _spawn_level_entities() -> void:
 		level_enemies.append(enemy)
 
 
+func _on_player_attack_started() -> void:
+	_play_sfx("sword_swing", 0.93, 1.08, -1.0)
+
+
+func _on_player_jumped() -> void:
+	_play_sfx("jump", 0.95, 1.06, -3.0)
+
+
+func _on_player_landed() -> void:
+	_play_sfx("land", 0.92, 1.06, -4.0)
+
+
+func _on_player_footstep() -> void:
+	_play_sfx("footstep", 0.86, 1.16, -7.0)
+
+
 func _on_player_attack_hit(target: Node2D, amount: int) -> void:
 	if hit_feedback != null and hit_feedback.has_method("spawn_hit"):
 		hit_feedback.spawn_hit(target.global_position + Vector2(0, -64), amount, player.is_beast_mode, false)
+	_play_sfx("hit_bat" if bool(target.get("is_flying")) else "hit_guard", 0.93, 1.08)
 	add_camera_shake(7.0 if player.is_beast_mode else 4.5, 0.16 if player.is_beast_mode else 0.12)
 
 
 func _on_player_damaged(amount: int, _current_hp: int, _max_hp: int) -> void:
 	if hit_feedback != null and hit_feedback.has_method("spawn_hit"):
 		hit_feedback.spawn_hit(player.global_position + Vector2(0, -70), amount, false, true)
+	_play_sfx("player_hurt", 0.94, 1.04)
 	add_camera_shake(8.5, 0.20)
 
 
@@ -249,10 +298,15 @@ func _on_player_beast_mode_changed(active: bool, _time_remaining: float) -> void
 		add_camera_shake(7.5, 0.22)
 
 
-func _on_enemy_died(_enemy: Node2D) -> void:
+func _on_enemy_telegraph_started(enemy: Node2D) -> void:
+	_play_sfx("bat_telegraph" if bool(enemy.get("is_flying")) else "enemy_telegraph", 0.94, 1.08, -6.0)
+
+
+func _on_enemy_died(enemy: Node2D) -> void:
 	if game_state != GameState.PLAYING:
 		return
 	total_kills += 1
+	_play_sfx("enemy_die_bat" if bool(enemy.get("is_flying")) else "enemy_die_guard", 0.92, 1.08)
 	if player.get("beast_form_unlocked"):
 		player.add_orb(1)
 	_emit_stats()
@@ -260,6 +314,7 @@ func _on_enemy_died(_enemy: Node2D) -> void:
 
 func _on_player_died() -> void:
 	if game_state == GameState.PLAYING:
+		_play_sfx("defeat", 1.0, 1.0)
 		_set_game_state(GameState.DEFEAT)
 
 
