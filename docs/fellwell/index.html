@@ -18,8 +18,8 @@
     <div class="header-inner">
       <a class="wordmark" href="../" aria-label="STELLAX Games home"><span class="brand-emblem" aria-hidden="true"></span><span class="brand-name">STELLAX <span>Games</span></span></a>
       <nav aria-label="Fellwell Island">
-        <a href="./" aria-current="page">Island tour</a>
-        <a href="characters.html">Characters</a>
+        <a href="#main">Island tour</a>
+        <a href="#characters">Characters</a>
       </nav>
     </div>
   </header>
@@ -28,9 +28,6 @@
       <div class="tour-panels">
     <section class="environment-shot tour-hero" aria-labelledby="tour-title">
       <img class="environment-image" src="../assets/fellwell-cottage-tour.jpg" alt="" fetchpriority="high">
-      <div class="tour-duo standing-duo">
-        <img src="../assets/stella-holding-lemon.png" alt="Stella standing with Lemon in her arms" width="640" height="960">
-      </div>
       <div class="tour-heading">
         <p class="eyebrow">A family point-and-click adventure</p>
         <h1 id="tour-title">Fellwell<br><em>Island</em></h1>
@@ -57,7 +54,7 @@
       <div class="stop-copy">
         <p class="eyebrow">Chapter one</p>
         <h2 id="market-title">Market Square</h2>
-        <p>On market day, Stella bakes a loaf of Grandad’s bread and takes it to Dad’s shop. <a href="characters.html#rebecca">Rebecca, Stella’s mum</a>, mixes remedies at her potion shop, Thistle &amp; Toad. Take the side street past the well and the signs will point you towards the harbour.</p>
+        <p>On market day, Stella bakes a loaf of Grandad’s bread and takes it to Dad’s shop. <a href="#rebecca">Rebecca, Stella’s mum</a>, mixes remedies at her potion shop, Thistle &amp; Toad. Take the side street past the well and the signs will point you towards the harbour.</p>
       </div>
     </section>
     <section id="cave" class="environment-shot tour-stop" aria-labelledby="cave-title">
@@ -74,7 +71,7 @@
         <h2 id="trail-title">Grandad’s trail</h2>
         <p>Grandad Tom’s journal holds Stella’s map of Fellwell. Follow his pencilled paths and you might spot Mitsy, his Jack Russell, trotting ahead.</p>
         <p>When Stella gets stuck, Grandad sometimes appears as a ghost. He helps her notice something she’s overlooked, then leaves her to work out the next step.</p>
-        <p><a href="characters.html#grandad-tom">Meet Grandad Tom and Mitsy</a></p>
+        <p><a href="#grandad-tom">Meet Grandad Tom and Mitsy</a></p>
       </div>
       <div class="trail-duo">
         <img class="trail-grandad" data-parallax=".10" src="../assets/fellwell-grandad-tom.webp" alt="Grandad Tom holding his journal" width="360" height="720" loading="lazy">
@@ -83,14 +80,88 @@
     </section>
       </div>
     </div>
+    <section id="characters" class="character-directory" aria-labelledby="cast-title">
+      <h2 id="cast-title">Meet the islanders</h2>
+      <section class="duo-feature" aria-labelledby="duo-title">
+        <div class="environment-shot duo-art">
+          <img src="../assets/stella-holding-lemon.png" alt="Stella holding Lemon" width="640" height="960">
+        </div>
+        <div>
+          <h2 id="duo-title">Stella &amp; Lemon</h2>
+          <p>Stella grew up on Fellwell and goes nowhere without Lemon. She loves animals, and once something makes her curious, it’s hard to persuade her to leave it alone.</p>
+          <p>Lemon is soft, golden and very quiet. Her blue collar has a little yellow tag, and she’s usually tucked under Stella’s arm when there’s exploring to do.</p>
+          <blockquote>“Tomorrow, Lemon. We’re finding out what that was.”</blockquote>
+        </div>
+      </section>
+      <section class="cast-group" aria-labelledby="family-title">
+        <h2 id="family-title">The family</h2>
+        <div class="cast-grid">
+          <article class="family-card" id="rebecca">
+            <div class="family-portrait rebecca-portrait">
+              <img src="../assets/fellwell-rebecca.webp" alt="Rebecca with silver-grey streaks in her hair, holding a potion and herbs" width="360" height="720" loading="lazy">
+            </div>
+            <div class="family-copy">
+              <h3>Rebecca (Mum)</h3>
+              <p>Rebecca runs Thistle &amp; Toad, the potion shop in Market Square. She mixes remedies from island plants and keeps dried herbs by the counter.</p>
+              <a href="#market">Visit Thistle &amp; Toad</a>
+            </div>
+          </article>
+          <article class="family-card" id="dad">
+            <div class="family-portrait dad-portrait">
+              <img src="../assets/fellwell-dad.webp" alt="Dad behind the counter of his island shop" width="600" height="490" loading="lazy">
+            </div>
+            <div class="family-copy">
+              <h3>Dad</h3>
+              <p>Dad runs the Tideline Trading Co., where he sells everything from string and sardines to fresh bread. Stella brings him a loaf baked from Grandad Tom’s recipe.</p>
+              <a href="#market">Visit Market Square</a>
+            </div>
+          </article>
+          <article class="family-card" id="max">
+            <div class="family-portrait max-portrait">
+              <img src="../assets/fellwell-max.webp" alt="Max holding a map in his explorer’s clothes" width="360" height="720" loading="lazy">
+            </div>
+            <div class="family-copy">
+              <h3>Max</h3>
+              <p>Stella’s big brother is a born explorer. He’s made a camp in the caves, with maps spread out and a telescope trained on the coast.</p>
+              <a href="#cave">Visit Max’s cave</a>
+            </div>
+          </article>
+          <article class="family-card" id="grandad-tom">
+            <div class="family-portrait grandad-tom-portrait">
+              <img src="../assets/fellwell-grandad-tom.webp" alt="Silver-haired Grandad Tom in a blue jumper, holding his journal" width="360" height="720" loading="lazy">
+            </div>
+            <div class="family-copy">
+              <h3>Grandad Tom</h3>
+              <p>Grandad Tom was the family explorer and Stella’s best friend. She still carries his journal with her map tucked inside. Sometimes he appears as a ghost along his old paths and gives Stella a nudge when she needs one.</p>
+              <a href="#grandads-trail">Follow Grandad’s trail</a>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="cast-group" aria-labelledby="neighbours-title">
+        <h2 id="neighbours-title">Around the island</h2>
+        <div class="cast-grid">
+          <article class="mitsy-card" id="mitsy">
+            <img src="../assets/fellwell-mitsy.webp" alt="Mitsy, a white and chestnut Jack Russell terrier" width="427" height="480" loading="lazy">
+            <div>
+              <h3>Mitsy</h3>
+              <p>Grandad Tom’s Jack Russell knew every bend in his favourite walks. When Stella follows the paths in his journal, she sometimes spots Mitsy trotting ahead.</p>
+              <a href="#grandads-trail">Follow Mitsy’s trail</a>
+            </div>
+          </article>
+          <article><h3>Mrs Boggins</h3><p>Stella can see Mrs Boggins hanging out her washing through the telescope. Whatever happened at the lighthouse, Mrs Boggins carries on all the same.</p></article>
+          <article><h3>The wardrobe mouse</h3><p>This smartly dressed mouse has a hole in Stella’s wardrobe and a surprising taste in music. Open the cupboard and you might catch a glimpse.</p></article>
+          <article><h3>The guinea pigs</h3><p>The family looks after a farm nearby. Among the animals there are guinea pigs with a hutch of their own.</p></article>
+        </div>
+      </section>
+    </section>
     <div class="island-next">
-      <a class="button" href="characters.html">Meet the characters</a>
       <p class="art-note">The scenes on this tour are concept illustrations for the website.</p>
     </div>
   </main>
   <footer class="site-footer island-footer">
     <a class="wordmark" href="../"><span class="brand-emblem" aria-hidden="true"></span><span class="brand-name">STELLAX <span>Games</span></span></a>
-    <small>Family-run game development studio</small>
+    <small>Home grown game development studio</small>
   </footer>
 </body>
 </html>
