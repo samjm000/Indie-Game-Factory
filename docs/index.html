@@ -23,8 +23,12 @@
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-art" aria-hidden="true">
-        <div class="hero-scene night-scene" data-scene><canvas data-world="night" data-view="hero"></canvas></div>
-        <div class="hero-scene day-scene" data-scene><canvas data-world="day" data-view="hero"></canvas></div>
+        <div class="hero-scene night-scene" data-scene>
+          <img class="world-art castle-art" src="assets/beastborne-castle.png" alt="" width="1280" height="720">
+        </div>
+        <div class="hero-scene day-scene" data-scene>
+          <img class="world-art stella-art" src="assets/stella-and-lemon.png" alt="">
+        </div>
       </div>
       <div class="hero-veil"></div>
       <div class="hero-content">
@@ -43,8 +47,8 @@
       </div>
       <div class="game-grid">
         <article id="beastborne" class="game game-night" aria-labelledby="beastborne-title">
-          <div class="game-art" aria-hidden="true">
-            <div class="game-scene night-scene" data-scene><canvas data-world="night"></canvas></div>
+          <div class="game-art game-capture">
+            <img src="assets/beastborne-castle.png" alt="The young warrior fighting a guard in the torchlit Entrapment Castle" width="1280" height="720" loading="lazy">
           </div>
           <div class="game-body">
             <p class="eyebrow game-genre">Dark fantasy beat ’em up</p>
@@ -58,8 +62,8 @@
           </div>
         </article>
         <article id="fellwell" class="game game-day" aria-labelledby="fellwell-title">
-          <div class="game-art" aria-hidden="true">
-            <div class="game-scene day-scene" data-scene><canvas data-world="day"></canvas></div>
+          <div class="game-art day-scene character-portrait">
+            <img src="assets/stella-and-lemon.png" alt="Stella holding her toy dog Lemon" loading="lazy">
           </div>
           <div class="game-body">
             <p class="eyebrow game-genre">Family point-and-click adventure</p>
@@ -70,6 +74,21 @@
               <summary>More about Fellwell Island</summary>
               <p>Meet the animals on the family farm, explore the market where Stella’s parents work, and find her brother Max’s hideout in the caves. Follow clues and solve puzzles as the fog returns and begins to freeze everything it touches. And keep an eye on Lemon. He’s supposed to be a toy.</p>
             </details>
+            <aside class="intro-excerpts" aria-labelledby="intro-excerpts-title">
+              <img src="assets/lemon.png" alt="" loading="lazy">
+              <div>
+                <h4 id="intro-excerpts-title">From the opening scene</h4>
+                <blockquote>
+                  <p>“And in Grandad’s old cottage on the hill lives Stella, who goes nowhere without Lemon.”</p>
+                  <p>“Lemon is a very good dog. Very quiet, too.”</p>
+                  <footer>Opening narrator</footer>
+                </blockquote>
+                <blockquote>
+                  <p>“Tomorrow, Lemon. We’re finding out what that was.”</p>
+                  <footer>Stella, after the lighthouse flash</footer>
+                </blockquote>
+              </div>
+            </aside>
           </div>
         </article>
       </div>
