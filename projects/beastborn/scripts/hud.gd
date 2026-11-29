@@ -30,6 +30,18 @@ var _toast_style_key: StyleBoxFlat
 
 var title_overlay: ColorRect
 var title_prompt_label: Label
+var title_desc_label: Label
+var title_buttons: Array[Button] = []
+var title_selected_index: int = 0
+var options_overlay: ColorRect
+var sound_toggle_button: Button
+var options_back_button: Button
+var suppress_quit_for_test: bool = false
+var quit_requested: bool = false
+
+var _btn_style_idle: StyleBoxFlat
+var _btn_style_active: StyleBoxFlat
+var _btn_style_pressed: StyleBoxFlat
 
 var intro_overlay: ColorRect
 var intro_body_label: Label
@@ -110,8 +122,10 @@ func _process(delta: float) -> void:
 	_pulse_time += delta
 	var pulse_alpha: float = 0.62 + 0.38 * (0.5 + 0.5 * sin(_pulse_time * 3.4))
 
-	if title_overlay != null and title_overlay.visible and title_prompt_label != null:
-		title_prompt_label.modulate.a = pulse_alpha
+	if title_overlay != null and title_overlay.visible:
+		_process_title_input()
+		if title_prompt_label != null:
+			title_prompt_label.modulate.a = pulse_alpha
 	if intro_overlay != null and intro_overlay.visible and intro_prompt_label != null:
 		intro_prompt_label.modulate.a = pulse_alpha
 
@@ -153,9 +167,13 @@ func _on_player_health_changed(current_hp: int, max_hp: int) -> void:
 func _on_game_state_changed(new_state: int) -> void:
 	_ensure_ui()
 	title_overlay.visible = (new_state == GameState.TITLE)
+	if options_overlay != null:
+		options_overlay.visible = false
 	intro_overlay.visible = (new_state == GameState.INTRO)
 	gameplay_hud.visible = (new_state == GameState.PLAYING)
 	end_overlay.visible = (new_state == GameState.VICTORY or new_state == GameState.DEFEAT)
+	if new_state == GameState.TITLE:
+		_select_title_index(0, false)
 
 	if new_state != GameState.PLAYING:
 		_toast_timer = 0.0
@@ -440,10 +458,15 @@ func _build_gameplay_hud(parent: Control) -> void:
 
 
 func _build_title_overlay(parent: Control) -> void:
+	_btn_style_idle = _make_card_style(Color(0.0, 0.0, 0.0, 0.0), Color(0.95, 0.78, 0.34, 0.0), 2, 0, 0, 26)
+	_btn_style_active = _make_card_style(Color(1.0, 0.80, 0.32, 0.16), Color(1.0, 0.84, 0.40, 0.96), 3, 0, 0, 26)
+	_btn_style_pressed = _make_card_style(Color(1.0, 0.64, 0.20, 0.28), Color(1.0, 0.92, 0.58, 1.0), 3, 0, 0, 26)
+
 	title_overlay = ColorRect.new()
 	title_overlay.name = "TitleOverlay"
 	title_overlay.visible = true
 	title_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	title_overlay.color = Color(0.03, 0.02, 0.05, 1.0)
 	parent.add_child(title_overlay)
 
@@ -453,54 +476,265 @@ func _build_title_overlay(parent: Control) -> void:
 		bg_art.name = "TitleKeyArt"
 		bg_art.texture = title_tex
 		bg_art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bg_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		title_overlay.add_child(bg_art)
 
-	# Bottom dark-crimson gold-etched prompt bar (leaves painted key art unobstructed!)
+	# Actionable button overlays aligned pixel-precisely over the 4 painted plaques
+	title_buttons.clear()
+	var menu_defs := [
+		{"name": "NewGameButton", "y": 307.0, "action": _on_new_game_pressed},
+		{"name": "ContinueButton", "y": 370.0, "action": _on_continue_pressed},
+		{"name": "OptionsButton", "y": 433.0, "action": _on_options_pressed},
+		{"name": "QuitButton", "y": 496.0, "action": _on_quit_pressed},
+	]
+	for idx in range(menu_defs.size()):
+		var def: Dictionary = menu_defs[idx]
+		var btn := Button.new()
+		btn.name = String(def["name"])
+		btn.text = ""
+		btn.flat = false
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.anchor_left = 0.5
+		btn.anchor_right = 0.5
+		btn.offset_left = -134.0
+		btn.offset_right = 134.0
+		btn.offset_top = float(def["y"])
+		btn.offset_bottom = float(def["y"]) + 56.0
+		btn.add_theme_stylebox_override("normal", _btn_style_idle)
+		btn.add_theme_stylebox_override("hover", _btn_style_active)
+		btn.add_theme_stylebox_override("pressed", _btn_style_pressed)
+		btn.add_theme_stylebox_override("focus", _btn_style_active)
+		btn.mouse_entered.connect(_select_title_index.bind(idx, true))
+		btn.pressed.connect(def["action"])
+		title_overlay.add_child(btn)
+		title_buttons.append(btn)
+
+	# Bottom dark-crimson gold-etched status & controls bar
 	var bottom_bar := PanelContainer.new()
 	bottom_bar.name = "TitleActionBar"
 	bottom_bar.anchor_left = 0.5
 	bottom_bar.anchor_right = 0.5
 	bottom_bar.anchor_top = 1.0
 	bottom_bar.anchor_bottom = 1.0
-	bottom_bar.offset_left = -410.0
-	bottom_bar.offset_right = 410.0
-	bottom_bar.offset_top = -126.0
-	bottom_bar.offset_bottom = -20.0
+	bottom_bar.offset_left = -430.0
+	bottom_bar.offset_right = 430.0
+	bottom_bar.offset_top = -114.0
+	bottom_bar.offset_bottom = -16.0
 	bottom_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bottom_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bottom_bar.add_theme_stylebox_override(
 		"panel",
-		_make_card_style(Color(0.11, 0.04, 0.06, 0.90), Color("dca442"), 2, 26, 14, 8)
+		_make_card_style(Color(0.11, 0.04, 0.06, 0.90), Color("dca442"), 2, 24, 12, 8)
 	)
 	title_overlay.add_child(bottom_bar)
 
 	var vbox := VBoxContainer.new()
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 6)
+	vbox.add_theme_constant_override("separation", 5)
 	bottom_bar.add_child(vbox)
 
-	var sub := Label.new()
-	sub.text = "LEVEL 1  ·  ESCAPE FROM THE ENTRAPMENT CASTLE"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 15)
-	sub.add_theme_color_override("font_color", Color("f4d58d"))
-	vbox.add_child(sub)
+	title_desc_label = Label.new()
+	title_desc_label.name = "TitleDescLabel"
+	title_desc_label.text = "NEW GAME  ·  Begin Level 1: Escape from the Entrapment Castle"
+	title_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_desc_label.add_theme_font_size_override("font_size", 15)
+	title_desc_label.add_theme_color_override("font_color", Color("f4d58d"))
+	vbox.add_child(title_desc_label)
 
 	var controls := Label.new()
 	controls.text = "WASD/Arrows: Move   |   LMB / J: 3-Hit Combo   |   RMB / U: Power Move   |   Space: Jump   |   E: Doors"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	controls.add_theme_font_size_override("font_size", 13)
+	controls.add_theme_font_size_override("font_size", 12)
 	controls.add_theme_color_override("font_color", Color("e6dcc8"))
 	vbox.add_child(controls)
 
 	title_prompt_label = Label.new()
 	title_prompt_label.name = "TitlePromptLabel"
-	title_prompt_label.text = "Press ENTER to Begin Escape"
+	title_prompt_label.text = "Click an option or use W/S + ENTER"
 	title_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_prompt_label.add_theme_font_size_override("font_size", 20)
+	title_prompt_label.add_theme_font_size_override("font_size", 16)
 	title_prompt_label.add_theme_color_override("font_color", Color("ffd166"))
 	vbox.add_child(title_prompt_label)
+
+	_build_options_overlay(title_overlay)
+	_select_title_index(0, false)
+
+
+func _build_options_overlay(parent: Control) -> void:
+	options_overlay = ColorRect.new()
+	options_overlay.name = "OptionsOverlay"
+	options_overlay.visible = false
+	options_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	options_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	options_overlay.color = Color(0.02, 0.015, 0.04, 0.80)
+	parent.add_child(options_overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	options_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.name = "OptionsCard"
+	card.custom_minimum_size = Vector2(560.0, 340.0)
+	card.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.11, 0.05, 0.07, 0.96), Color("dca442"), 2, 32, 24, 8)
+	)
+	center.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 14)
+	card.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "OPTIONS & CONTROLS"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color("ffd166"))
+	vbox.add_child(title)
+
+	var btn_normal := _make_card_style(Color(0.19, 0.08, 0.10, 0.95), Color("c99842"), 2, 18, 10, 6)
+	var btn_hover := _make_card_style(Color(0.30, 0.12, 0.14, 0.98), Color("ffd166"), 2, 18, 10, 6)
+
+	sound_toggle_button = Button.new()
+	sound_toggle_button.name = "SoundToggleButton"
+	sound_toggle_button.text = "Sound Effects & Ambience: ON"
+	sound_toggle_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	sound_toggle_button.add_theme_font_size_override("font_size", 16)
+	sound_toggle_button.add_theme_color_override("font_color", Color("fff4dc"))
+	sound_toggle_button.add_theme_stylebox_override("normal", btn_normal)
+	sound_toggle_button.add_theme_stylebox_override("hover", btn_hover)
+	sound_toggle_button.add_theme_stylebox_override("pressed", btn_hover)
+	sound_toggle_button.pressed.connect(_on_toggle_sound_pressed)
+	vbox.add_child(sound_toggle_button)
+
+	var ctrl_info := Label.new()
+	ctrl_info.text = "Move / Aim: WASD, Arrows, or Mouse\n3-Hit Sword Combo: Left-Click or J\nPower Cleave: Right-Click or U\nJump: Space or K   ·   Open Doors: E\nRestart (on End Screen): R or Enter"
+	ctrl_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ctrl_info.add_theme_font_size_override("font_size", 15)
+	ctrl_info.add_theme_color_override("font_color", Color("ede3d2"))
+	vbox.add_child(ctrl_info)
+
+	options_back_button = Button.new()
+	options_back_button.name = "OptionsBackButton"
+	options_back_button.text = "Back to Title  [ESC]"
+	options_back_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	options_back_button.add_theme_font_size_override("font_size", 16)
+	options_back_button.add_theme_color_override("font_color", Color("ffd166"))
+	options_back_button.add_theme_stylebox_override("normal", btn_normal)
+	options_back_button.add_theme_stylebox_override("hover", btn_hover)
+	options_back_button.add_theme_stylebox_override("pressed", btn_hover)
+	options_back_button.pressed.connect(_close_options)
+	vbox.add_child(options_back_button)
+
+
+func _process_title_input() -> void:
+	if options_overlay != null and options_overlay.visible:
+		if Input.is_action_just_pressed("ui_cancel") or Input.is_action_just_pressed("confirm"):
+			_close_options()
+		return
+
+	if Input.is_action_just_pressed("move_down") or Input.is_action_just_pressed("ui_down"):
+		_select_title_index((title_selected_index + 1) % title_buttons.size(), true)
+	elif Input.is_action_just_pressed("move_up") or Input.is_action_just_pressed("ui_up"):
+		_select_title_index((title_selected_index - 1 + title_buttons.size()) % title_buttons.size(), true)
+	elif Input.is_action_just_pressed("confirm"):
+		_activate_selected_title_button()
+
+
+func _select_title_index(index: int, play_tick: bool) -> void:
+	if title_buttons.is_empty():
+		return
+	var clamped := clampi(index, 0, title_buttons.size() - 1)
+	var changed := (clamped != title_selected_index)
+	title_selected_index = clamped
+
+	for i in range(title_buttons.size()):
+		var btn: Button = title_buttons[i]
+		var is_sel := (i == title_selected_index)
+		btn.add_theme_stylebox_override("normal", _btn_style_active if is_sel else _btn_style_idle)
+
+	var descs: Array[String] = [
+		"NEW GAME  ·  Begin Level 1: Escape from the Entrapment Castle",
+		"CONTINUE  ·  Jump straight into the castle corridor (skip intro)",
+		"OPTIONS  ·  Audio toggle & keyboard/mouse controls",
+		"QUIT  ·  Leave the Entrapment Castle",
+	]
+	if title_desc_label != null:
+		title_desc_label.text = descs[title_selected_index]
+
+	if play_tick and changed and _arena != null and _arena.has_method("_play_sfx"):
+		_arena._play_sfx("footstep", 1.15, 1.25, -9.0)
+
+
+func _activate_selected_title_button() -> void:
+	match title_selected_index:
+		0:
+			_on_new_game_pressed()
+		1:
+			_on_continue_pressed()
+		2:
+			_on_options_pressed()
+		3:
+			_on_quit_pressed()
+
+
+func _on_new_game_pressed() -> void:
+	if _arena != null and _arena.has_method("start_intro"):
+		_arena.start_intro()
+
+
+func _on_continue_pressed() -> void:
+	if _arena != null and _arena.has_method("begin_level"):
+		_arena.begin_level()
+
+
+func _on_options_pressed() -> void:
+	if _arena != null and _arena.has_method("_play_sfx"):
+		_arena._play_sfx("ui_confirm", 0.96, 1.02)
+	_refresh_sound_button_text()
+	if options_overlay != null:
+		options_overlay.visible = true
+
+
+func _close_options() -> void:
+	if _arena != null and _arena.has_method("_play_sfx"):
+		_arena._play_sfx("ui_confirm", 0.88, 0.94, -2.0)
+	if options_overlay != null:
+		options_overlay.visible = false
+
+
+func _on_toggle_sound_pressed() -> void:
+	if _arena != null and _arena.get("sfx") != null:
+		var sfx_node: Node = _arena.get("sfx")
+		var next_muted: bool = not bool(sfx_node.get("muted"))
+		if sfx_node.has_method("set_muted"):
+			sfx_node.set_muted(next_muted)
+		else:
+			sfx_node.set("muted", next_muted)
+		if not next_muted and sfx_node.has_method("play"):
+			sfx_node.play("ui_confirm", 1.0, 1.04)
+	_refresh_sound_button_text()
+
+
+func _refresh_sound_button_text() -> void:
+	if sound_toggle_button == null:
+		return
+	var is_muted := false
+	if _arena != null and _arena.get("sfx") != null:
+		is_muted = bool(_arena.get("sfx").get("muted"))
+	sound_toggle_button.text = "Sound Effects & Ambience: OFF" if is_muted else "Sound Effects & Ambience: ON"
+
+
+func _on_quit_pressed() -> void:
+	quit_requested = true
+	if suppress_quit_for_test:
+		return
+	get_tree().quit()
 
 
 func _build_intro_overlay(parent: Control) -> void:

@@ -62,6 +62,16 @@ func play(sfx_name: String, pitch_min: float = 0.96, pitch_max: float = 1.04, vo
 	return true
 
 
+func set_muted(is_muted: bool) -> void:
+	muted = is_muted
+	if _ambience_player != null:
+		if muted:
+			_ambience_player.stop()
+		elif not _ambience_player.playing and _sounds.has("castle_ambience"):
+			_ambience_player.stream = _sounds["castle_ambience"]
+			_ambience_player.play()
+
+
 func set_ambience_volume(volume_db: float) -> void:
 	if _ambience_player != null:
 		_ambience_player.volume_db = volume_db

@@ -106,8 +106,7 @@ func _physics_process(delta: float) -> void:
 
 	match game_state:
 		GameState.TITLE:
-			if Input.is_action_just_pressed("confirm"):
-				start_intro()
+			pass
 		GameState.INTRO:
 			if Input.is_action_just_pressed("confirm"):
 				begin_level()
