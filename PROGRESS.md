@@ -338,3 +338,8 @@ Blocked. Task 2 could not be verified. See C:\Code\games\projects\beastborn\temp
 - Upgraded `projects/beastborn/scripts/castle_door.gd` to support UP (oak archway), DOWN (foreground cellar stairs), LEFT, and RIGHT passages with named key locks, boss locks, shop styling, and `locked_attempted` feedback.
 - Created `projects/beastborn/scripts/world/destructible_prop.gd`, `projects/beastborn/scripts/world/loot_pickup.gd`, `projects/beastborn/scripts/world/treasure_chest.gd`, `projects/beastborn/scripts/world/world_npc.gd`, and `projects/beastborn/tests/test_world_interactables.gd`.
 - Verified with Godot 4.7.2: `--headless --editor --import` (exit 0) and `--script res://tests/test_world_interactables.gd` (17/17 PASS, `WORLD INTERACTABLES TEST PASSED`).
+
+2026-11-29 - Beastborne Expansion — Milestone D+E (16-Room 4-Act World Campaign Graph & Dynamic Painted Backdrop):
+- Created `projects/beastborn/scripts/maps/world_campaign_data.gd` defining 16 connected rooms across 4 Acts (Act 1 Entrapment Castle, Act 2 Moonlit Village & Viaduct Bridge, Act 3 Eternal-Night Forest & Sunken Crypts, Act 4 The Shakan's Obsidian Citadel) with per-room WalkMap polygons, UP/DOWN/LEFT/RIGHT doors, breakable barrels/crates, chests, shops, Moon Shrine, Wizard Ally recruitment, 10 enemy archetypes, and 5 bosses.
+- Upgraded `projects/beastborn/scripts/castle_backdrop.gd` to dynamically load any room's painted background, seamlessly extend wide rooms (>1480px) with a mirrored eastern wing, apply per-room ambient tinting, flickering `PointLight2D` torchlights, and tinted embers.
+- Verified with Godot 4.7.2: `--script res://tests/test_world_graph.gd` (10/10 PASS, `WORLD GRAPH TEST PASSED`).

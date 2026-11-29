@@ -1,37 +1,20 @@
 extends Node2D
 
-## High-res painted dark-fantasy castle backdrop powered by imported sword-and-sorcery
-## artwork, real Godot 2D PointLight2D flickering torchlight, and drifting rising embers.
+## Dynamic painted dark-fantasy backdrop for all 16 rooms across Acts 1-4.
+## Loads each room's painted 16:9 artwork, seamlessly extends wide rooms (>1440px)
+## with a mirrored eastern wing, applies per-room ambient tinting, flickering
+## Godot PointLight2D torch/brazier lighting, and rising atmospheric embers.
 
-const LevelData := preload("res://scripts/level1_data.gd")
+const WorldCampaign := preload("res://scripts/maps/world_campaign_data.gd")
 
-const CORRIDOR_ART_PATH := "res://assets/art/castle_corridor_bg.jpg"
-const CHAMBER_ART_PATH := "res://assets/art/warden_chamber_bg.jpg"
-
-# Torch coordinates aligned with the painted sconces in each room
-const CORRIDOR_TORCHES: Array[Vector2] = [
-	Vector2(472.0, 318.0),
-	Vector2(805.0, 318.0),
-	Vector2(1106.0, 318.0),
-	Vector2(1425.0, 318.0),
-	Vector2(1755.0, 318.0),
-	Vector2(2040.0, 318.0),
-]
-const CHAMBER_TORCHES: Array[Vector2] = [
-	Vector2(192.0, 326.0),
-	Vector2(544.0, 324.0),
-	Vector2(880.0, 324.0),
-	Vector2(1176.0, 324.0),
-]
-
-var _room_id: String = LevelData.START_ROOM_ID
+var _room_id: String = WorldCampaign.START_ROOM_ID
+var _room_width: float = 2160.0
+var _torch_color: Color = Color(1.0, 0.68, 0.28, 1.0)
 var _time: float = 0.0
-var _corridor_tex: Texture2D = null
-var _chamber_tex: Texture2D = null
+var _tex_cache: Dictionary = {}
 var _light_tex: Texture2D = null
 
-var _corridor_group: Node2D
-var _chamber_group: Node2D
+var _art_group: Node2D
 var _lights_group: Node2D
 var _embers_layer: Node2D
 var _torch_lights: Array[PointLight2D] = []
@@ -41,21 +24,35 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 90421
-	_corridor_tex = _load_texture(CORRIDOR_ART_PATH)
-	_chamber_tex = _load_texture(CHAMBER_ART_PATH)
 	_light_tex = _make_radial_light_texture()
-	_build_layers()
+	_art_group = Node2D.new()
+	_art_group.name = "RoomArt"
+	add_child(_art_group)
+
+	_lights_group = Node2D.new()
+	_lights_group.name = "TorchLights"
+	add_child(_lights_group)
+
+	_embers_layer = Node2D.new()
+	_embers_layer.name = "EmbersLayer"
+	_embers_layer.z_index = 2
+	_embers_layer.draw.connect(_draw_embers)
+	add_child(_embers_layer)
+
 	_seed_embers()
 	set_room(_room_id)
 
 
 func set_room(room_id: String) -> void:
 	_room_id = room_id
-	if _corridor_group != null:
-		_corridor_group.visible = (room_id == LevelData.START_ROOM_ID)
-	if _chamber_group != null:
-		_chamber_group.visible = (room_id != LevelData.START_ROOM_ID)
-	_rebuild_torch_lights()
+	var cfg: Dictionary = WorldCampaign.get_room(room_id)
+	_room_width = float(cfg.get("width", 1360.0))
+	_torch_color = cfg.get("torch_color", Color(1.0, 0.68, 0.28, 1.0))
+	var art_path: String = String(cfg.get("art_path", cfg.get("art", "res://assets/art/castle_corridor_bg.jpg")))
+	var tint: Color = cfg.get("ambient_tint", Color(1.0, 1.0, 1.0, 1.0))
+
+	_rebuild_art(art_path, _room_width, tint)
+	_rebuild_torch_lights(_room_width, _torch_color)
 	queue_redraw()
 
 
@@ -65,8 +62,8 @@ func _process(delta: float) -> void:
 		var light: PointLight2D = _torch_lights[i]
 		if is_instance_valid(light):
 			var wave := sin(_time * 8.4 + float(i) * 1.9) * 0.5 + cos(_time * 14.3 + float(i) * 3.1) * 0.5
-			light.energy = 0.72 + 0.14 * wave
-			light.texture_scale = 2.05 + 0.12 * wave
+			light.energy = 0.68 + 0.14 * wave
+			light.texture_scale = 2.0 + 0.12 * wave
 
 	_update_embers(delta)
 	if _embers_layer != null:
@@ -74,9 +71,12 @@ func _process(delta: float) -> void:
 
 
 func _load_texture(res_path: String) -> Texture2D:
+	if _tex_cache.has(res_path):
+		return _tex_cache[res_path]
 	if ResourceLoader.exists(res_path):
 		var res := load(res_path)
 		if res is Texture2D:
+			_tex_cache[res_path] = res
 			return res as Texture2D
 	return null
 
@@ -85,9 +85,9 @@ func _make_radial_light_texture() -> GradientTexture2D:
 	var grad := Gradient.new()
 	grad.offsets = PackedFloat32Array([0.0, 0.35, 0.72, 1.0])
 	grad.colors = PackedColorArray([
-		Color(1.0, 0.90, 0.65, 1.0),
-		Color(1.0, 0.62, 0.24, 0.62),
-		Color(0.85, 0.32, 0.12, 0.18),
+		Color(1.0, 0.92, 0.75, 1.0),
+		Color(1.0, 0.70, 0.35, 0.58),
+		Color(0.85, 0.40, 0.18, 0.16),
 		Color(0.0, 0.0, 0.0, 0.0),
 	])
 	var tex := GradientTexture2D.new()
@@ -100,65 +100,53 @@ func _make_radial_light_texture() -> GradientTexture2D:
 	return tex
 
 
-func _build_layers() -> void:
-	_corridor_group = Node2D.new()
-	_corridor_group.name = "CorridorArt"
-	add_child(_corridor_group)
+func _rebuild_art(art_path: String, room_w: float, tint: Color) -> void:
+	if _art_group == null:
+		return
+	for child in _art_group.get_children():
+		child.queue_free()
 
-	if _corridor_tex != null:
-		var tex_size := _corridor_tex.get_size()
-		# Stretch slightly upward (-28px) so the painted wall-floor seam aligns cleanly
-		# with the walkable belt lane (Y: 420..620)
-		var target_h := 756.0
-		var s_y := target_h / maxf(tex_size.y, 1.0)
+	var tex := _load_texture(art_path)
+	if tex == null:
+		return
+	var tex_size := tex.get_size()
+	var target_h := 756.0
+	var s_y := target_h / maxf(tex_size.y, 1.0)
+
+	if room_w <= 1480.0:
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.centered = false
+		sp.position = Vector2(0.0, -34.0)
+		sp.scale = Vector2(room_w / maxf(tex_size.x, 1.0), s_y)
+		sp.modulate = tint
+		_art_group.add_child(sp)
+	else:
+		# Seamless primary left half + mirrored right extension for long scrolling halls/streets/bridges
 		var seg1_w := 1280.0
 		var s1 := Sprite2D.new()
-		s1.texture = _corridor_tex
+		s1.texture = tex
 		s1.centered = false
 		s1.position = Vector2(0.0, -34.0)
 		s1.scale = Vector2(seg1_w / maxf(tex_size.x, 1.0), s_y)
-		_corridor_group.add_child(s1)
+		s1.modulate = tint
+		_art_group.add_child(s1)
 
-		# Seamless horizontally-mirrored eastern battlement extension (zero seam!)
-		var crop_x := tex_size.x * 0.24
+		var crop_x := tex_size.x * 0.22
 		var crop_w := tex_size.x - crop_x
 		var s2 := Sprite2D.new()
-		s2.texture = _corridor_tex
+		s2.texture = tex
 		s2.centered = false
 		s2.flip_h = true
 		s2.region_enabled = true
 		s2.region_rect = Rect2(crop_x, 0.0, crop_w, tex_size.y)
-		s2.position = Vector2(1278.0, -34.0)
-		s2.scale = Vector2((LevelData.CORRIDOR_WIDTH - 1278.0) / maxf(crop_w, 1.0), s_y)
-		_corridor_group.add_child(s2)
-
-	_chamber_group = Node2D.new()
-	_chamber_group.name = "ChamberArt"
-	_chamber_group.visible = false
-	add_child(_chamber_group)
-
-	if _chamber_tex != null:
-		var c_size := _chamber_tex.get_size()
-		var sc := Sprite2D.new()
-		sc.texture = _chamber_tex
-		sc.centered = false
-		sc.position = Vector2(0.0, -34.0)
-		sc.scale = Vector2(LevelData.CHAMBER_WIDTH / maxf(c_size.x, 1.0), 756.0 / maxf(c_size.y, 1.0))
-		_chamber_group.add_child(sc)
-
-	_lights_group = Node2D.new()
-	_lights_group.name = "TorchLights"
-	add_child(_lights_group)
-
-	# Atmospheric ember particles & soft moonlight rim drawn over backdrop
-	_embers_layer = Node2D.new()
-	_embers_layer.name = "EmbersLayer"
-	_embers_layer.z_index = 2
-	_embers_layer.draw.connect(_draw_embers)
-	add_child(_embers_layer)
+		s2.position = Vector2(seg1_w - 2.0, -34.0)
+		s2.scale = Vector2((room_w - (seg1_w - 2.0)) / maxf(crop_w, 1.0), s_y)
+		s2.modulate = tint
+		_art_group.add_child(s2)
 
 
-func _rebuild_torch_lights() -> void:
+func _rebuild_torch_lights(room_w: float, col: Color) -> void:
 	for light in _torch_lights:
 		if is_instance_valid(light):
 			light.queue_free()
@@ -166,14 +154,15 @@ func _rebuild_torch_lights() -> void:
 	if _lights_group == null or _light_tex == null:
 		return
 
-	var coords := CORRIDOR_TORCHES if _room_id == LevelData.START_ROOM_ID else CHAMBER_TORCHES
-	for pos in coords:
+	var count := clampi(int(round(room_w / 340.0)), 3, 7)
+	var step := room_w / float(count + 1)
+	for i in range(count):
 		var pt := PointLight2D.new()
 		pt.texture = _light_tex
-		pt.position = pos
-		pt.color = Color(1.0, 0.68, 0.28, 1.0)
-		pt.energy = 0.72
-		pt.texture_scale = 2.05
+		pt.position = Vector2(step * float(i + 1), 320.0)
+		pt.color = col
+		pt.energy = 0.68
+		pt.texture_scale = 2.0
 		pt.blend_mode = Light2D.BLEND_MODE_ADD
 		_lights_group.add_child(pt)
 		_torch_lights.append(pt)
@@ -181,9 +170,9 @@ func _rebuild_torch_lights() -> void:
 
 func _seed_embers() -> void:
 	_embers.clear()
-	for i in range(42):
+	for i in range(44):
 		_embers.append({
-			"x": _rng.randf_range(40.0, LevelData.CORRIDOR_WIDTH - 40.0),
+			"x": _rng.randf_range(40.0, 2240.0),
 			"y": _rng.randf_range(120.0, 620.0),
 			"vy": _rng.randf_range(18.0, 44.0),
 			"sway": _rng.randf_range(0.0, TAU),
@@ -193,29 +182,27 @@ func _seed_embers() -> void:
 
 
 func _update_embers(delta: float) -> void:
-	var max_w := LevelData.CORRIDOR_WIDTH if _room_id == LevelData.START_ROOM_ID else LevelData.CHAMBER_WIDTH
 	for e in _embers:
 		e["y"] = float(e["y"]) - float(e["vy"]) * delta
 		e["x"] = float(e["x"]) + sin(_time * 1.8 + float(e["sway"])) * 14.0 * delta
 		if float(e["y"]) < 70.0:
 			e["y"] = _rng.randf_range(340.0, 630.0)
-			e["x"] = _rng.randf_range(40.0, max_w - 40.0)
+			e["x"] = _rng.randf_range(40.0, maxf(_room_width - 40.0, 100.0))
 
 
 func _draw_embers() -> void:
-	var max_w := LevelData.CORRIDOR_WIDTH if _room_id == LevelData.START_ROOM_ID else LevelData.CHAMBER_WIDTH
 	for e in _embers:
 		var ex: float = float(e["x"])
-		if ex > max_w:
+		if ex > _room_width:
 			continue
 		var ey: float = float(e["y"])
 		var pulse := 0.55 + 0.45 * sin(_time * 6.0 + float(e["sway"]))
 		var sz: float = float(e["size"])
 		if bool(e["warm"]):
-			_embers_layer.draw_circle(Vector2(ex, ey), sz * 2.1, Color(1.0, 0.56, 0.18, 0.22 * pulse))
-			_embers_layer.draw_circle(Vector2(ex, ey), sz, Color(1.0, 0.88, 0.46, 0.88 * pulse))
+			_embers_layer.draw_circle(Vector2(ex, ey), sz * 2.1, Color(_torch_color.r, _torch_color.g, _torch_color.b, 0.22 * pulse))
+			_embers_layer.draw_circle(Vector2(ex, ey), sz, Color(minf(_torch_color.r + 0.2, 1.0), minf(_torch_color.g + 0.25, 1.0), minf(_torch_color.b + 0.25, 1.0), 0.88 * pulse))
 		else:
-			_embers_layer.draw_circle(Vector2(ex, ey), sz, Color(0.66, 0.78, 1.0, 0.32 * pulse))
+			_embers_layer.draw_circle(Vector2(ex, ey), sz, Color(0.66, 0.78, 1.0, 0.30 * pulse))
 
 	# Subtle dark bottom vignette to ground foreground depth
-	_embers_layer.draw_rect(Rect2(0.0, 668.0, max_w, 52.0), Color(0.03, 0.02, 0.05, 0.42))
+	_embers_layer.draw_rect(Rect2(0.0, 668.0, _room_width, 52.0), Color(0.03, 0.02, 0.05, 0.42))
