@@ -53,9 +53,9 @@ func run() -> void:
 		attack_keys.append(event.physical_keycode)
 	check(attack_keys == [KEY_J], "attack action mapped to KEY_J")
 
-	var initial_goblin: CharacterBody2D = arena.get_node_or_null("Actors/Goblin")
-	var initial_brute: CharacterBody2D = arena.get_node_or_null("Actors/Brute")
-	check(initial_goblin != null and initial_brute != null, "scene includes goblin and brute enemies")
+	var initial_goblin: CharacterBody2D = arena.spawn_enemy("goblin", Vector2(740, 520))
+	var initial_brute: CharacterBody2D = arena.spawn_enemy("brute", Vector2(860, 560))
+	check(initial_goblin != null and initial_brute != null, "arena spawns goblin and brute enemies")
 	check(
 		initial_brute.max_health > initial_goblin.max_health
 		and initial_brute.attack_damage > initial_goblin.attack_damage

@@ -34,6 +34,7 @@ const VARIANT_STATS := {
 		"invulnerability_duration": 0.15,
 		"preferred_standoff": 58.0,
 		"visual_scale": 0.92,
+		"is_boss": false,
 		"skin_color": Color(0.39, 0.56, 0.31, 1.0),
 		"armor_color": Color(0.42, 0.30, 0.22, 1.0),
 		"accent_color": Color(0.65, 0.24, 0.20, 1.0),
@@ -53,15 +54,37 @@ const VARIANT_STATS := {
 		"knockback_resistance": 0.55,
 		"invulnerability_duration": 0.15,
 		"preferred_standoff": 68.0,
-		"visual_scale": 1.15,
+		"visual_scale": 1.10,
+		"is_boss": false,
 		"skin_color": Color(0.32, 0.45, 0.28, 1.0),
 		"armor_color": Color(0.28, 0.26, 0.31, 1.0),
 		"accent_color": Color(0.75, 0.42, 0.18, 1.0),
 		"weapon_color": Color(0.45, 0.47, 0.52, 1.0),
 	},
+	"boss": {
+		"max_health": 240,
+		"move_speed": 84.0,
+		"attack_damage": 28,
+		"attack_range": 104.0,
+		"attack_depth_tolerance": 40.0,
+		"telegraph_duration": 0.95,
+		"attack_duration": 0.20,
+		"recover_duration": 0.55,
+		"attack_cooldown": 1.25,
+		"knockback_force": 320.0,
+		"knockback_resistance": 0.25,
+		"invulnerability_duration": 0.15,
+		"preferred_standoff": 76.0,
+		"visual_scale": 1.20,
+		"is_boss": true,
+		"skin_color": Color(0.46, 0.26, 0.24, 1.0),
+		"armor_color": Color(0.20, 0.18, 0.24, 1.0),
+		"accent_color": Color(0.92, 0.25, 0.18, 1.0),
+		"weapon_color": Color(0.74, 0.68, 0.54, 1.0),
+	},
 }
 
-@export_enum("goblin", "brute") var variant: String = "goblin"
+@export_enum("goblin", "brute", "boss") var variant: String = "goblin"
 
 var ground_bounds: Rect2
 var facing := -1.0
@@ -80,6 +103,7 @@ var knockback_force := 190.0
 var knockback_resistance := 1.0
 var invulnerability_duration := 0.15
 var preferred_standoff := 58.0
+var is_boss := false
 
 var state: State = State.APPROACH
 var state_timer := 0.0
@@ -95,6 +119,7 @@ var _attack_applied := false
 @onready var body_poly: Polygon2D = $Silhouette/Body
 @onready var armor_poly: Polygon2D = $Silhouette/Armor
 @onready var head_poly: Polygon2D = $Silhouette/Head
+@onready var boss_crown: Polygon2D = get_node_or_null("Silhouette/BossCrown")
 @onready var weapon_pivot: Node2D = $Silhouette/WeaponPivot
 @onready var weapon_poly: Polygon2D = $Silhouette/WeaponPivot/Weapon
 @onready var telegraph_marker: Polygon2D = $Silhouette/TelegraphMarker
@@ -123,6 +148,7 @@ func apply_variant(variant_name: String) -> void:
 	knockback_resistance = cfg["knockback_resistance"]
 	invulnerability_duration = cfg["invulnerability_duration"]
 	preferred_standoff = cfg["preferred_standoff"]
+	is_boss = cfg["is_boss"]
 
 	if silhouette != null:
 		var s: float = cfg["visual_scale"]
@@ -135,6 +161,8 @@ func apply_variant(variant_name: String) -> void:
 			armor_poly.color = cfg["armor_color"]
 		if head_poly != null:
 			head_poly.color = cfg["skin_color"].lightened(0.08)
+		if boss_crown != null:
+			boss_crown.visible = is_boss
 		if weapon_poly != null:
 			weapon_poly.color = cfg["weapon_color"]
 		if telegraph_marker != null:
@@ -334,7 +362,7 @@ func _update_visuals() -> void:
 			silhouette.modulate = Color(1.5, 0.85, 0.85, 1.0)
 		elif state == State.TELEGRAPH:
 			var pulse := 1.0 + 0.25 * sin(state_timer * 24.0)
-			silhouette.modulate = Color(1.18 * pulse, 0.92, 0.75, 1.0)
+			silhouette.modulate = Color(1.22 * pulse, 0.86, 0.70, 1.0)
 		else:
 			silhouette.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
