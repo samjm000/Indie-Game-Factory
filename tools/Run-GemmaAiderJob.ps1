@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$JobFile,
     [string]$ApiBase = 'http://192.168.1.166:1234/v1',
@@ -89,7 +89,7 @@ function Invoke-GodotVerify([int]$Attempt) {
 
     $testOut = & {
         $ErrorActionPreference = 'Continue'
-        & $GodotExe --headless --path $projectDir --script $job.test_script --log-file $testLog 2>&1
+        & $GodotExe --headless --path $projectDir --quit-after 300 --script $job.test_script --log-file $testLog 2>&1
     }
     $testExit = $LASTEXITCODE
     $testText = ($testOut | Out-String)
@@ -131,6 +131,7 @@ try {
 You are writing clean Godot 4.7 GDScript for the game Beastborne.
 Rules:
 - Use strict, explicit GDScript 4 types (avoid untyped Variant `:=` inference errors from `.get()` or dictionary/array lookups).
+- Always construct colors with `Color(r, g, b, 1.0)` or `Color("rrggbb")` — NEVER use named Color constants like `Color.BLUE_GRAY`.
 - Output ONLY valid, complete GDScript edits for the target file(s). No external dependencies.
 - Follow the exact class/method/signal contract below.
 
@@ -138,11 +139,16 @@ JOB: $($job.title)
 $($job.prompt)
 "@
         } else {
+            $anyEmpty = $false
+            foreach ($tp in $targetPaths) {
+                if ((Get-Item -LiteralPath $tp).Length -lt 40) { $anyEmpty = $true }
+            }
+            $specBlock = if ($anyEmpty) { "`nORIGINAL JOB SPEC (target file was empty — implement it in full, keep code concise):`n$($job.prompt)`n" } else { "" }
             $promptText = @"
 Godot 4.7 verification FAILED on attempt $($attempt - 1).
 Fix ONLY the reported error(s) in the target file(s) while preserving the full specification.
-Remember: in Godot 4.7 GDScript, explicitly annotate types (`var x: float = ...`, `var d: Dictionary = ...`) whenever reading from Dictionary, Array, or `.get()`.
-
+Remember: in Godot 4.7 GDScript, explicitly annotate types (`var x: float = ...`, `var d: Dictionary = ...`) whenever reading from Dictionary, Array, or `.get()`, and always use `Color(r, g, b, 1.0)` (never named constants like `Color.BLUE_GRAY`).
+$specBlock
 GODOT ERRORS:
 $lastErrors
 "@

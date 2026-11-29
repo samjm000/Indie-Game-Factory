@@ -1,0 +1,11 @@
+{
+  "id": "job-07-skill-tree-data",
+  "title": "Create SkillTreeData defining Warrior, Beastborne, and Arcane skills",
+  "target_files": [
+    "projects/beastborn/scripts/data/skill_tree_data.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_skill_tree_data.gd",
+  "pass_marker": "SKILL TREE DATA TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/data/skill_tree_data.gd` as a standalone Godot 4.7 GDScript class:\n\n- `class_name SkillTreeData`\n- `extends RefCounted`\n\nDefine `const SKILLS: Array[Dictionary]` with these exact 6 skills (each having `id: String`, `name: String`, `branch: String`, `cost: int`, `requires: String`, `description: String`):\n1. `brutal_might` (branch `Warrior`, cost 1, requires `\"\"`): +8 melee attack damage.\n2. `iron_vitality` (branch `Warrior`, cost 1, requires `\"\"`): +35 Max HP.\n3. `stone_skin` (branch `Warrior`, cost 1, requires `\"iron_vitality\"`): +4 armor defense.\n4. `beast_awakening` (branch `Beastborne`, cost 1, requires `\"\"`): Unlocks Altered Beast Transformation [L] using 3 Magic Orbs.\n5. `feral_fury` (branch `Beastborne`, cost 1, requires `\"beast_awakening\"`): Extends Beast Form duration and boosts claw lunge.\n6. `arcane_wave` (branch `Arcane`, cost 1, requires `\"\"`): Unlocks Arcane Blade Wave [Q] costing 1 Magic Orb.\n\nRequired static helper methods:\n- `static func get_skill(skill_id: String) -> Dictionary` (returns matching dict or `{}`)\n- `static func can_unlock(skill_id: String, unlocked: Array[String], skill_points: int) -> bool` (checks skill exists, not already unlocked, `skill_points >= cost`, and if `requires != \"\"`, `requires in unlocked`)\n- `static func get_all_skills() -> Array[Dictionary]` (returns `SKILLS`)"
+}
