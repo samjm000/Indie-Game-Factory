@@ -130,7 +130,6 @@ h2 { font-size: clamp(2.8rem, 7vw, 5.3rem); letter-spacing: -.055em; line-height
 .concept-grid figure { margin: 0; }
 .concept-grid a { display: block; }
 .concept-grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .35rem; }
-.concept-grid figcaption { margin-top: .35rem; color: var(--muted); font-size: .85rem; }
 .game-body { padding: clamp(1.25rem, 3vw, 2.25rem); }
 .game-genre { color: var(--gold); }
 .game-day .game-genre { color: var(--mint); }
@@ -179,20 +178,7 @@ summary { color: var(--gold); font-weight: bold; cursor: pointer; }
 .scene-effect { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .scene-effect span { position: absolute; opacity: 0; }
 
-.lighthouse-effect span:first-child {
-  inset: 0;
-  background: radial-gradient(ellipse at 84% 34%, #fff5bc99, #ffedc240 17%, transparent 48%);
-}
-.lighthouse-effect span:last-child {
-  inset: 25% -18% 0;
-  background:
-    radial-gradient(ellipse at 77% 54%, #def3fb86 1%, transparent 35%),
-    radial-gradient(ellipse at 42% 71%, #c1dce594, transparent 40%),
-    radial-gradient(ellipse at 11% 57%, #cde9f58c, transparent 26%);
-  filter: blur(clamp(7px, 1.2vw, 18px));
-}
-.tour-hero .tour-heading, .tour-hero .island-stops { position: relative; z-index: 1; }
-.tour-hero .island-stops { position: absolute; }
+.tour-hero .tour-heading { position: relative; z-index: 1; }
 
 .embers-effect span {
   left: 74%;
@@ -206,24 +192,17 @@ summary { color: var(--gold); font-weight: bold; cursor: pointer; }
 .embers-effect span:last-child { left: 83%; bottom: 22%; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lighthouse-effect.is-in-view span:first-child { animation: lighthouse-glow 5s ease-in-out both; }
-  .lighthouse-effect.is-in-view span:last-child { animation: island-fog 4.6s ease-in-out .35s both; }
   .embers-effect.is-in-view span { animation: rising-embers 3.6s ease-out both; }
   .embers-effect.is-in-view span:last-child { animation-delay: .65s; }
-}
-@keyframes lighthouse-glow {
-  0%, 9%, 72%, 100% { opacity: 0; }
-  33% { opacity: .88; }
-  51% { opacity: .36; }
-}
-@keyframes island-fog {
-  0% { opacity: 0; transform: translateX(24%); }
-  38% { opacity: .75; }
-  70% { opacity: .55; }
-  100% { opacity: 0; transform: translateX(-22%); }
 }
 @keyframes rising-embers {
   0% { opacity: 0; transform: translateY(0); }
   32% { opacity: .93; }
   100% { opacity: 0; transform: translate(1rem, -5rem); }
 }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.featured-title { aspect-ratio: auto; }
+.featured-title a { display: block; }
+.featured-title img { display: block; width: 100%; height: auto; }
+.featured-title a:focus-visible { outline-offset: -5px; }

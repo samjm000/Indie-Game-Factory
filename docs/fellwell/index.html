@@ -7,10 +7,11 @@
   <meta name="description" content="Follow Stella and Lemon from the cottage to Market Square and Max’s cave.">
   <title>Fellwell Island | STELLAX Games</title>
   <link rel="icon" type="image/png" href="../assets/stellax-games-logo.png">
-  <link rel="stylesheet" href="../style.css?v=brand-lettering">
-  <link rel="stylesheet" href="island.css?v=1b8f5342">
+  <link rel="stylesheet" href="../style.css?v=title-and-island">
+  <link rel="stylesheet" href="island.css?v=animal-cast">
   <script src="../worlds.js?v=island-motion" defer></script>
   <script src="tour.js?v=1b8f5342" defer></script>
+  <script src="animals.js?v=animal-cast" defer></script>
 </head>
 <body class="island-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -27,23 +28,15 @@
     <div class="continuous-tour">
       <div class="tour-panels">
     <section class="environment-shot tour-hero" aria-labelledby="tour-title">
-      <img class="environment-image" src="../assets/fellwell-cottage-tour.jpg" alt="" fetchpriority="high">
-      <div class="scene-effect lighthouse-effect" aria-hidden="true">
-        <span></span><span></span>
-      </div>
+      <img class="environment-image" src="../assets/fellwell-cottage-hi.webp" alt="" fetchpriority="high">
       <div class="tour-heading">
         <h1 id="tour-title">Fellwell<br><em>Island</em></h1>
         <p>One night, a flash jolts Stella awake. Out at sea, a bright light cuts through the dark as a strange fog rolls in. By morning, there’s a chicken frozen solid in Market Square. That’s where Stella and Lemon start looking for answers.</p>
         <a class="button" href="#bedroom">Explore the island</a>
       </div>
-    <nav class="island-stops" aria-label="Stops on the island tour">
-      <a href="#bedroom">Stella’s bedroom</a>
-      <a href="#market">Market Square</a>
-      <a href="#cave">Max’s cave</a>
-    </nav>
     </section>
     <section id="bedroom" class="environment-shot tour-stop" aria-labelledby="bedroom-title">
-      <img class="environment-image" src="../assets/fellwell-bedroom-tour.jpg" alt="Moonlit bedroom with a brass telescope pointed toward the island harbour" loading="lazy">
+      <img class="environment-image" src="../assets/fellwell-bedroom-hi.webp" alt="Moonlit bedroom with a brass telescope pointed toward the island harbour" loading="lazy">
       <div class="stop-copy">
         <p class="eyebrow">The first clue</p>
         <h2 id="bedroom-title">Stella’s bedroom</h2>
@@ -51,7 +44,7 @@
       </div>
     </section>
     <section id="market" class="environment-shot tour-stop" aria-labelledby="market-title">
-      <img class="environment-image" src="../assets/fellwell-market-tour.jpg" alt="Warm stone shopfronts and colourful awnings lining a coastal market street" loading="lazy">
+      <img class="environment-image" src="../assets/fellwell-market-hi.webp" alt="Warm stone shopfronts and colourful awnings lining a coastal market street" loading="lazy">
       <div class="stop-copy">
         <p class="eyebrow">Chapter one</p>
         <h2 id="market-title">Market Square</h2>
@@ -59,11 +52,11 @@
       </div>
     </section>
     <section id="cave" class="environment-shot tour-stop" aria-labelledby="cave-title">
-      <img class="environment-image" src="../assets/fellwell-cave-tour.jpg" alt="A lantern-lit cave camp with a view out towards the sea" loading="lazy">
+      <img class="environment-image" src="../assets/fellwell-cave-hi.webp" alt="Max reading by lantern light inside his rocky cave hideout" loading="lazy">
       <div class="stop-copy">
         <p class="eyebrow">Beyond the village</p>
         <h2 id="cave-title">Max’s cave</h2>
-        <p>Max made himself a camp at the far end of the island. Follow his trail and you’ll find blankets, maps and a telescope of his own. From the cave mouth, you can see how much of Fellwell is still left to explore.</p>
+        <p>Stella’s little brother Max made himself a camp at the far end of the island. Follow his trail and you’ll find blankets, maps and a telescope of his own. From the cave mouth, you can see how much of Fellwell is still left to explore.</p>
       </div>
     </section>
       </div>
@@ -72,7 +65,7 @@
       <h2 id="cast-title">Meet the islanders</h2>
       <section class="duo-feature" aria-labelledby="duo-title">
         <div class="environment-shot duo-art">
-          <img src="../assets/stella-holding-lemon.png" alt="Stella holding Lemon" width="640" height="960">
+          <img src="../assets/fellwell-stella-hi.webp" alt="Stella holding Lemon" width="1024" height="1536">
         </div>
         <div>
           <h2 id="duo-title">Stella &amp; Lemon</h2>
@@ -86,7 +79,7 @@
         <div class="cast-grid">
           <article class="family-card" id="rebecca">
             <div class="family-portrait rebecca-portrait">
-              <img src="../assets/fellwell-rebecca.webp" alt="The witch doctor with silver-grey streaks in her hair, holding a potion and herbs" width="360" height="720" loading="lazy">
+              <img src="../assets/fellwell-witch-doctor-hi.webp" alt="The witch doctor with silver-grey streaks in her hair, holding a potion and herbs" width="512" height="1024" loading="lazy">
             </div>
             <div class="family-copy">
               <h3>The witch doctor</h3>
@@ -96,7 +89,7 @@
           </article>
           <article class="family-card" id="dad">
             <div class="family-portrait dad-portrait">
-              <img src="../assets/fellwell-dad.webp" alt="The local shopkeep behind the counter of his island shop" width="600" height="490" loading="lazy">
+              <img src="../assets/fellwell-shopkeep-hi.webp" alt="The local shopkeep behind the counter of his island shop" width="630" height="515" loading="lazy">
             </div>
             <div class="family-copy">
               <h3>The local shopkeep</h3>
@@ -106,21 +99,81 @@
           </article>
           <article class="family-card" id="max">
             <div class="family-portrait max-portrait">
-              <img src="../assets/fellwell-max.webp" alt="Max holding a map in his explorer’s clothes" width="360" height="720" loading="lazy">
+              <img src="../assets/fellwell-max-hi.webp" alt="Max holding a map in his explorer’s clothes" width="512" height="1024" loading="lazy">
             </div>
             <div class="family-copy">
               <h3>Max</h3>
-              <p>Stella’s big brother is a born explorer. He’s made a camp in the caves, with maps spread out and a telescope trained on the coast.</p>
+              <p>Stella’s little brother is a born explorer. He’s made a camp in the caves, with maps spread out and a telescope trained on the coast.</p>
               <a href="#cave">Visit Max’s cave</a>
             </div>
           </article>
+        </div>
+      </section>
+      <section class="cast-group animal-gallery" id="guinea-pigs" aria-labelledby="guinea-pigs-title">
+        <h2 id="guinea-pigs-title">Meet the guinea pigs</h2>
+        <div class="animal-grid">
+          <figure class="animal-card">
+            <img src="../assets/fellwell-daphne.webp" alt="Daphne, one of Fellwell’s guinea pigs" data-animal-motion="../assets/fellwell-daphne-animated.webp" width="313" height="335" loading="lazy">
+            <figcaption>Daphne</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-peggie-sue.webp" alt="Peggie Sue, one of Fellwell’s guinea pigs" data-animal-motion="../assets/fellwell-peggie-sue-animated.webp" width="313" height="335" loading="lazy">
+            <figcaption>Peggie Sue</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-red.webp" alt="Red, one of Fellwell’s guinea pigs" data-animal-motion="../assets/fellwell-red-animated.webp" width="313" height="335" loading="lazy">
+            <figcaption>Red</figcaption>
+          </figure>
+        </div>
+        <button type="button" class="button guinea-play" hidden>Watch the guinea pigs</button>
+        <p class="animal-play-status" role="status" hidden></p>
+      </section>
+      <section class="cast-group animal-gallery" id="animals" aria-labelledby="animals-title">
+        <h2 id="animals-title">More Fellwell animals</h2>
+        <div class="animal-grid">
+          <figure class="animal-card">
+            <img src="../assets/fellwell-chicken-family.webp" alt="Hens, chicks and the rooster together in the farmyard" loading="lazy">
+            <figcaption>The chicken family</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-donkey.webp" alt="Fellwell’s donkey standing with his ears up" loading="lazy">
+            <figcaption>Donkey</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-sheep.webp" alt="The Fellwell sheep and lambs" loading="lazy">
+            <figcaption>The sheep</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-pink-piglet.webp" alt="A pink piglet in a walking pose" loading="lazy">
+            <figcaption>Pink piglet</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-brown-piglet.webp" alt="A brown piglet in a walking pose" loading="lazy">
+            <figcaption>Brown piglet</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-tarpa.webp" alt="Tarpa, the fluffy dog" loading="lazy">
+            <figcaption>Tarpa</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-gray-bat.webp" alt="A little grey Fellwell bat" loading="lazy">
+            <figcaption>Little grey bat</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-brown-bat.webp" alt="A brown Fellwell bat" loading="lazy">
+            <figcaption>Brown bat</figcaption>
+          </figure>
+          <figure class="animal-card">
+            <img src="../assets/fellwell-black-bat.webp" alt="A black Fellwell bat" loading="lazy">
+            <figcaption>Black bat</figcaption>
+          </figure>
         </div>
       </section>
       <section class="cast-group" aria-labelledby="neighbours-title">
         <h2 id="neighbours-title">Around the island</h2>
         <div class="cast-grid">
           <article class="mitsy-card" id="mitsy">
-            <img src="../assets/fellwell-mitsy.webp" alt="Mitsy, a white and chestnut Jack Russell terrier" width="427" height="480" loading="lazy">
+            <img src="../assets/fellwell-mitsy-hi.webp" alt="Mitsy, a white and chestnut Jack Russell terrier" width="764" height="860" loading="lazy">
             <div>
               <h3>Mitsy</h3>
               <p>Mitsy knows every bend in the island paths. When Stella goes exploring, she sometimes spots the little Jack Russell trotting ahead.</p>
@@ -128,7 +181,6 @@
           </article>
           <article><h3>Mrs Boggins</h3><p>Stella can see Mrs Boggins hanging out her washing through the telescope. Whatever happened at the lighthouse, Mrs Boggins carries on all the same.</p></article>
           <article><h3>The wardrobe mouse</h3><p>This smartly dressed mouse has a hole in Stella’s wardrobe and a surprising taste in music. Open the cupboard and you might catch a glimpse.</p></article>
-          <article><h3>The guinea pigs</h3><p>The family looks after a farm nearby. Among the animals there are guinea pigs with a hutch of their own.</p></article>
         </div>
       </section>
     </section>

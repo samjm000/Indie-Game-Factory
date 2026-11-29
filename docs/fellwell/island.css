@@ -27,8 +27,6 @@
 .tour-heading .eyebrow, .stop-copy .eyebrow { color: var(--mint); }
 .tour-duo { position: absolute; right: clamp(0rem, 8vw, 8rem); bottom: 11%; width: auto; aspect-ratio: 2 / 3; height: min(70%, 34rem); }
 .tour-duo img { filter: drop-shadow(0 .4rem .85rem #161b23aa); }
-.island-stops { position: absolute; bottom: 0; inset-inline: 0; flex-wrap: wrap; justify-content: center; gap: .65rem 1.3rem; padding: .85rem 1rem; background: linear-gradient(transparent, #142128d9); }
-.island-stops a { color: var(--cream); }
 .tour-stop { min-height: clamp(29rem, 70svh, 45rem); display: flex; align-items: end; padding: clamp(1.3rem, 7vw, 6.5rem); background: #283b4d; }
 .tour-stop:has(.environment-image)::after { background: linear-gradient(0deg, #111c26ec, #13243225 70%); }
 .stop-copy { max-width: 36rem; }
@@ -114,4 +112,17 @@
   .tour-stage::after { background: linear-gradient(157deg, #101a24ec, #101a247a 56%, #101a242f); }
   .is-enhanced .tour-panels .tour-hero { min-height: max(42rem, 98svh); }
   .is-enhanced .tour-stop { align-items: end; padding-bottom: 10svh; }
+}
+
+.animal-gallery { scroll-margin-top: 5rem; }
+.animal-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.55rem, 2vw, 1.25rem); margin-block: 1.2rem; }
+.animal-card { margin: 0; border: 1px solid #dcebe42e; border-radius: .75rem; background: #1c3237; overflow: hidden; }
+.animal-card img { display: block; width: 100%; height: clamp(7rem, 20vw, 15rem); object-fit: contain; background: #243f41; }
+.animal-card figcaption { font-weight: 700; padding: .7rem; text-align: center; }
+.guinea-play { cursor: pointer; font-family: inherit; font-size: 1rem; }
+.guinea-play[hidden] { display: none; }
+.guinea-play:disabled { opacity: .7; cursor: wait; }
+.animal-play-status { color: var(--muted); }
+@media (max-width: 37rem) {
+  .animal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
