@@ -25,11 +25,11 @@
 .tour-heading h1 { font-size: clamp(3.8rem, 10vw, 7.4rem); }
 .tour-heading > p:not(.eyebrow) { max-width: 24rem; line-height: 1.55; font-size: 1.12rem; }
 .tour-heading .eyebrow, .stop-copy .eyebrow { color: var(--mint); }
-.tour-duo { position: absolute; right: clamp(.5rem, 8vw, 8rem); bottom: 8%; width: auto; height: min(70%, 34rem); object-fit: contain; filter: drop-shadow(0 1rem 1.2rem #121d27bd); }
-.island-stops { flex-wrap: wrap; justify-content: center; padding: 1.1rem; background: #1c3237; }
+.tour-duo { position: absolute; right: clamp(0rem, 8vw, 8rem); bottom: 11%; width: auto; aspect-ratio: 2 / 3; height: min(70%, 34rem); }
+.tour-duo img { filter: drop-shadow(0 .4rem .85rem #161b23aa); }
+.island-stops { position: absolute; bottom: 0; inset-inline: 0; flex-wrap: wrap; justify-content: center; gap: .65rem 1.3rem; padding: .85rem 1rem; background: linear-gradient(transparent, #142128d9); }
 .island-stops a { color: var(--cream); }
 .tour-stop { min-height: clamp(29rem, 70svh, 45rem); display: flex; align-items: end; padding: clamp(1.3rem, 7vw, 6.5rem); background: #283b4d; }
-.tour-stop + .tour-stop { border-top: 1px solid #dcebe435; }
 .tour-stop:has(.environment-image)::after { background: linear-gradient(0deg, #111c26ec, #13243225 70%); }
 .stop-copy { max-width: 36rem; }
 .stop-copy h2, .character-directory h2 { font-size: clamp(2.4rem, 6vw, 4.9rem); }
@@ -48,9 +48,9 @@
 .cast-grid a { color: var(--mint); text-underline-offset: .2em; }
 .island-footer { background: #142128; }
 @media (max-width: 45rem) {
-  .tour-hero { align-items: start; min-height: 42rem; }
-  .tour-duo { height: 44%; bottom: 1.5rem; right: 5%; }
-  .tour-hero .tour-heading { position: relative; z-index: 1; }
+  .tour-hero { align-content: center; justify-items: start; gap: .65rem; min-height: 42rem; padding-bottom: 5.5rem; }
+  .tour-duo { position: relative; inset: auto; grid-row: 2; justify-self: end; height: clamp(12.5rem, 36svh, 19rem); margin-right: 3vw; }
+  .tour-hero .tour-heading { grid-row: 1; position: relative; z-index: 1; }
   .tour-hero:has(.environment-image)::after { background: linear-gradient(160deg, #101a24f2, #131f2c9c 46%, transparent 74%); }
 }
 @media (max-width: 32rem) {
@@ -79,4 +79,39 @@
 @media (max-width: 43rem) {
   .trail-stop { grid-template-columns: 1fr; }
   .trail-duo { width: min(19rem, 100%); justify-self: center; }
+}
+
+/* A single canvas carries the scenery through the whole tour. */
+.continuous-tour.is-enhanced { display: grid; }
+.is-enhanced .tour-panels, .tour-stage { grid-area: 1 / 1; min-width: 0; }
+.tour-stage {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100svh;
+  isolation: isolate;
+  background: #142128;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tour-stage img { position: absolute; inset: -12% 0; width: 100%; height: 124%; object-fit: cover; }
+.tour-stage::after {
+  content: "";
+  z-index: 2;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #101a24bd, #101a2420 72%), linear-gradient(0deg, #101a24bb, transparent 55%);
+}
+.is-enhanced .tour-panels { z-index: 1; }
+.is-enhanced .tour-panels .environment-shot { background: transparent; min-height: 98svh; }
+.is-enhanced .tour-panels .environment-image, .is-enhanced .tour-panels .environment-shot::after { visibility: hidden; }
+.is-enhanced .tour-stop { align-items: center; }
+.is-enhanced .stop-copy { padding: clamp(1rem, 3vw, 2rem); border-radius: 1rem; background: #111c25ed; }
+.is-enhanced .tour-heading { text-shadow: 0 .15rem 1rem #0f1922; }
+.is-enhanced .trail-stop { padding-block: 4rem; }
+@media (max-width: 45rem) {
+  .tour-stage img { object-position: 54% center; }
+  .tour-stage::after { background: linear-gradient(157deg, #101a24ec, #101a247a 56%, #101a242f); }
+  .is-enhanced .tour-panels .tour-hero { min-height: max(42rem, 98svh); }
+  .is-enhanced .tour-stop { align-items: end; padding-bottom: 10svh; }
 }

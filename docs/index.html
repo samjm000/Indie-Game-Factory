@@ -10,52 +10,45 @@
   <link rel="stylesheet" href="style.css">
   <script src="worlds.js" defer></script>
 </head>
-<body id="top">
+<body id="top" class="studio-home">
   <a class="skip-link" href="#games">Skip to games</a>
   <header class="site-header">
     <div class="header-inner">
       <a class="wordmark" href="#top" aria-label="Stellax Games home"><span class="brand-emblem" aria-hidden="true"></span><span class="brand-name">Stellax <span>Games</span></span></a>
       <nav aria-label="Main navigation">
-        <a href="#beastborne">Beastborne</a>
+        <a href="#games">Our games</a>
         <a href="fellwell/">Fellwell Island</a>
       </nav>
     </div>
   </header>
   <main>
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-art" aria-hidden="true">
-        <div class="hero-scene night-scene">
-          <img class="world-art castle-art" data-parallax=".24" src="assets/beastborne-siege.jpg" alt="" width="1440" height="810" fetchpriority="high">
-        </div>
-        <div class="hero-scene day-scene">
-          <img class="world-art stella-art" data-parallax=".10" src="assets/stella-holding-lemon.png" width="640" height="960" alt="">
-        </div>
+    <section class="hero studio-hero" aria-labelledby="hero-title">
+      <div class="studio-worlds" aria-hidden="true">
+        <img class="studio-world studio-castle" data-parallax=".23" src="assets/beastborne-siege.jpg" alt="" width="1440" height="810">
+        <img class="studio-world studio-island" data-parallax=".17" src="assets/fellwell-cottage-tour.jpg" alt="" width="1440" height="720" fetchpriority="high">
       </div>
-      <div class="hero-atmosphere" data-parallax=".32" aria-hidden="true"></div>
-      <div class="hero-veil"></div>
       <div class="hero-content">
-        <p class="eyebrow hero-kicker"><span></span> Family-run game development studio <span></span></p>
-        <h1 id="hero-title">Worlds in<br>the <em>making.</em></h1>
-        <p class="hero-lede">A kingdom under eternal night. An island with a secret. Two new adventures from Stellax Games.</p>
-        <a class="button" href="#games">Explore our games</a>
+        <h1 id="hero-title">Stellax <em>Games</em></h1>
+        <p class="studio-intro">A family-run game development studio</p>
+        <p class="hero-lede">We make games together, from the first sketch to the worlds you get to explore.</p>
+        <a class="button" href="#games">See our games</a>
       </div>
-      <span class="hero-caption night-caption" aria-hidden="true">THE SHAKAN’S KINGDOM</span>
-      <span class="hero-caption day-caption" aria-hidden="true">FELLWELL ISLAND</span>
     </section>
     <section id="games" class="games" aria-labelledby="games-title">
       <div class="section-heading">
         <p class="eyebrow"><span class="spark" aria-hidden="true">✦</span> In development</p>
-        <h2 id="games-title">Coming soon</h2>
+        <h2 id="games-title">Our games</h2>
       </div>
       <div class="game-grid">
         <article id="beastborne" class="game game-night" aria-labelledby="beastborne-title">
-          <figure class="game-art game-capture">
-            <img data-parallax=".13" src="assets/beastborne-siege.jpg" alt="A sword fight in a torchlit village beneath a moonlit castle" width="1440" height="810" loading="lazy">
-            <figcaption>Combat concept art</figcaption>
-          </figure>
+          <header class="game-art game-banner beastborne-banner">
+            <img class="banner-image" data-parallax=".15" src="assets/beastborne-siege.jpg" alt="" width="1440" height="810" loading="lazy">
+            <div class="banner-caption">
+              <p class="eyebrow">Dark fantasy beat ’em up</p>
+              <h3 id="beastborne-title">Beastborne</h3>
+            </div>
+          </header>
           <div class="game-body">
-            <p class="eyebrow game-genre">Dark fantasy beat ’em up</p>
-            <h3 id="beastborne-title">Beastborne</h3>
             <p class="game-hook">Escape the castle. Awaken the beast.</p>
             <p>War took his family. The Shakan’s rule took his freedom. When a drunken master sets him loose, a young warrior slips out of Entrapment Castle and into a land trapped in eternal night.</p>
             <details>
@@ -82,34 +75,23 @@
           </div>
         </article>
         <article id="fellwell" class="game game-day" aria-labelledby="fellwell-title">
-          <div class="game-art day-scene character-portrait">
-            <img data-parallax=".09" src="assets/stella-holding-lemon.png" width="640" height="960" alt="Stella holding her toy dog Lemon" loading="lazy">
-          </div>
+          <header class="game-art game-banner fellwell-banner">
+            <img class="banner-image" data-parallax=".13" src="assets/fellwell-cottage-tour.jpg" alt="" width="1440" height="720" loading="lazy">
+            <div class="standing-duo banner-duo">
+              <img src="assets/stella-holding-lemon.png" width="640" height="960" alt="Stella standing with Lemon in her arms" loading="lazy">
+            </div>
+            <div class="banner-caption">
+              <p class="eyebrow">Family point-and-click adventure</p>
+              <h3 id="fellwell-title">Fellwell Island</h3>
+            </div>
+          </header>
           <div class="game-body">
-            <p class="eyebrow game-genre">Family point-and-click adventure</p>
-            <h3 id="fellwell-title">Fellwell Island</h3>
             <p class="game-hook">An old lighthouse. A light that shouldn’t be there.</p>
-            <p><a href="fellwell/">Explore Fellwell Island</a> · <a href="fellwell/characters.html">Meet the characters</a></p>
             <p>One night, Stella wakes to a flash from the abandoned lighthouse. A strange fog drifts across the island, then vanishes. With Lemon, her ever-present toy dog, she sets off to find out what happened.</p>
-            <details>
-              <summary>More about Fellwell Island</summary>
-              <p>Meet the animals on the family farm, explore the market where Stella’s parents work, and find her brother Max’s hideout in the caves. Follow clues and solve puzzles as the fog returns and begins to freeze everything it touches. And keep an eye on Lemon. He’s supposed to be a toy.</p>
-            </details>
-            <aside class="intro-excerpts" aria-labelledby="intro-excerpts-title">
-              <img src="assets/lemon.png" alt="" loading="lazy">
-              <div>
-                <h4 id="intro-excerpts-title">From the opening scene</h4>
-                <blockquote>
-                  <p>“And in Grandad’s old cottage on the hill lives Stella, who goes nowhere without Lemon.”</p>
-                  <p>“Lemon is a very good dog. Very quiet, too.”</p>
-                  <footer>Opening narrator</footer>
-                </blockquote>
-                <blockquote>
-                  <p>“Tomorrow, Lemon. We’re finding out what that was.”</p>
-                  <footer>Stella, after the lighthouse flash</footer>
-                </blockquote>
-              </div>
-            </aside>
+            <div class="game-actions">
+              <a class="button" href="fellwell/">Explore Fellwell Island</a>
+              <a class="character-link" href="fellwell/characters.html">Meet the characters</a>
+            </div>
           </div>
         </article>
       </div>

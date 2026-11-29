@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="island.css">
   <script src="../worlds.js" defer></script>
+  <script src="tour.js" defer></script>
 </head>
 <body class="island-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -23,24 +24,28 @@
     </div>
   </header>
   <main id="main">
+    <div class="continuous-tour">
+      <div class="tour-panels">
     <section class="environment-shot tour-hero" aria-labelledby="tour-title">
-      <img class="environment-image" data-parallax=".25" src="../assets/fellwell-cottage-tour.jpg" alt="" fetchpriority="high">
-      <img class="tour-duo" data-parallax=".11" src="../assets/stella-holding-lemon.png" alt="Stella holding Lemon" width="640" height="960">
+      <img class="environment-image" src="../assets/fellwell-cottage-tour.jpg" alt="" fetchpriority="high">
+      <div class="tour-duo standing-duo">
+        <img src="../assets/stella-holding-lemon.png" alt="Stella standing with Lemon in her arms" width="640" height="960">
+      </div>
       <div class="tour-heading">
         <p class="eyebrow">A family point-and-click adventure</p>
         <h1 id="tour-title">Fellwell<br><em>Island</em></h1>
         <p>From Grandad’s cottage, Stella and Lemon can see all the way to the lighthouse. It hasn’t worked in years. Then, one night, it flashes.</p>
         <a class="button" href="#bedroom">Explore the island</a>
       </div>
-    </section>
     <nav class="island-stops" aria-label="Stops on the island tour">
       <a href="#bedroom">Stella’s bedroom</a>
       <a href="#market">Market Square</a>
       <a href="#cave">Max’s cave</a>
       <a href="#grandads-trail">Grandad’s trail</a>
     </nav>
+    </section>
     <section id="bedroom" class="environment-shot tour-stop" aria-labelledby="bedroom-title">
-      <img class="environment-image" data-parallax=".20" src="../assets/fellwell-bedroom-tour.jpg" alt="Moonlit bedroom with a brass telescope pointed toward the island harbour" loading="lazy">
+      <img class="environment-image" src="../assets/fellwell-bedroom-tour.jpg" alt="Moonlit bedroom with a brass telescope pointed toward the island harbour" loading="lazy">
       <div class="stop-copy">
         <p class="eyebrow">The first clue</p>
         <h2 id="bedroom-title">Stella’s bedroom</h2>
@@ -48,7 +53,7 @@
       </div>
     </section>
     <section id="market" class="environment-shot tour-stop" aria-labelledby="market-title">
-      <img class="environment-image" data-parallax=".20" src="../assets/fellwell-market-tour.jpg" alt="Warm stone shopfronts and colourful awnings lining a coastal market street" loading="lazy">
+      <img class="environment-image" src="../assets/fellwell-market-tour.jpg" alt="Warm stone shopfronts and colourful awnings lining a coastal market street" loading="lazy">
       <div class="stop-copy">
         <p class="eyebrow">Chapter one</p>
         <h2 id="market-title">Market Square</h2>
@@ -56,7 +61,7 @@
       </div>
     </section>
     <section id="cave" class="environment-shot tour-stop" aria-labelledby="cave-title">
-      <img class="environment-image" data-parallax=".20" src="../assets/fellwell-cave-tour.jpg" alt="A lantern-lit cave camp with a view out towards the sea" loading="lazy">
+      <img class="environment-image" src="../assets/fellwell-cave-tour.jpg" alt="A lantern-lit cave camp with a view out towards the sea" loading="lazy">
       <div class="stop-copy">
         <p class="eyebrow">Beyond the village</p>
         <h2 id="cave-title">Max’s cave</h2>
@@ -64,7 +69,7 @@
       </div>
     </section>
     <section id="grandads-trail" class="environment-shot trail-stop" aria-labelledby="trail-title">
-      <img class="environment-image" data-parallax=".20" src="../assets/fellwell-cave-tour.jpg" alt="" loading="lazy">
+      <img class="environment-image" src="../assets/fellwell-cave-tour.jpg" alt="" loading="lazy">
       <div class="stop-copy">
         <h2 id="trail-title">Grandad’s trail</h2>
         <p>Grandad Tom’s journal holds Stella’s map of Fellwell. Follow his pencilled paths and you might spot Mitsy, his Jack Russell, trotting ahead.</p>
@@ -76,6 +81,8 @@
         <img class="trail-mitsy" data-parallax=".15" src="../assets/fellwell-mitsy.webp" alt="Mitsy, Grandad Tom’s Jack Russell" width="427" height="480" loading="lazy">
       </div>
     </section>
+      </div>
+    </div>
     <div class="island-next">
       <a class="button" href="characters.html">Meet the characters</a>
       <p class="art-note">The scenes on this tour are concept illustrations for the website.</p>
