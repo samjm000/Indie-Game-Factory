@@ -4,6 +4,7 @@ signal health_changed(current_health: int, max_health: int)
 signal damaged(amount: int, current_health: int, max_health: int)
 signal died()
 signal attack_started()
+signal combo_attack_started(combo_step: int, is_heavy: bool)
 signal attack_hit(target: Node2D, amount: int)
 signal jumped()
 signal landed()
@@ -11,27 +12,78 @@ signal footstep()
 signal orbs_changed(current_orbs: int, required_orbs: int)
 signal beast_mode_changed(active: bool, time_remaining: float)
 
-const SPEED := 300.0
+const SPEED := 385.0
+const ACCEL := 2600.0
+const DECEL := 2900.0
 const BEAST_SPEED_MULTIPLIER := 1.15
-const JUMP_SPEED := 440.0
-const JUMP_GRAVITY := 1150.0
+const JUMP_SPEED := 470.0
+const JUMP_GRAVITY := 1220.0
 
 const MAX_HEALTH := 100
-const ATTACK_DAMAGE := 25
+const ATTACK_DAMAGE := 24
 const BEAST_DAMAGE_MULTIPLIER := 2.0
-const ATTACK_RANGE := 94.0
-const BEAST_ATTACK_RANGE := 108.0
-const ATTACK_DEPTH_TOLERANCE := 38.0
-const ATTACK_REAR_OVERLAP := 12.0
-const ATTACK_DURATION := 0.26
-const ATTACK_ACTIVE_START := 0.05
-const ATTACK_ACTIVE_END := 0.18
-const ATTACK_COOLDOWN := 0.36
-const ATTACK_COMBO_WINDOW := 0.72
-const ATTACK_KNOCKBACK := 220.0
-const BEAST_ATTACK_KNOCKBACK := 280.0
+const ATTACK_RANGE := 98.0
+const BEAST_ATTACK_RANGE := 114.0
+const ATTACK_DEPTH_TOLERANCE := 40.0
+const ATTACK_REAR_OVERLAP := 14.0
+
+# 3-hit light combo specs (accelerating lunge & escalating reach/damage)
+const COMBO_SPECS := [
+	{
+		"name": "slash_1",
+		"duration": 0.21,
+		"active_start": 0.04,
+		"active_end": 0.14,
+		"damage": 22,
+		"range": 96.0,
+		"depth": 38.0,
+		"lunge": 180.0,
+		"knockback": 185.0,
+		"cooldown": 0.17,
+	},
+	{
+		"name": "slash_2",
+		"duration": 0.22,
+		"active_start": 0.04,
+		"active_end": 0.15,
+		"damage": 26,
+		"range": 102.0,
+		"depth": 42.0,
+		"lunge": 220.0,
+		"knockback": 215.0,
+		"cooldown": 0.18,
+	},
+	{
+		"name": "slash_3",
+		"duration": 0.30,
+		"active_start": 0.07,
+		"active_end": 0.21,
+		"damage": 38,
+		"range": 116.0,
+		"depth": 46.0,
+		"lunge": 300.0,
+		"knockback": 310.0,
+		"cooldown": 0.30,
+	},
+]
+
+# Power Move (U or Right-Click): explosive lunging heavy cleave
+const HEAVY_SPEC := {
+	"name": "power_cleave",
+	"duration": 0.38,
+	"active_start": 0.11,
+	"active_end": 0.27,
+	"damage": 48,
+	"range": 128.0,
+	"depth": 54.0,
+	"lunge": 380.0,
+	"knockback": 360.0,
+	"cooldown": 1.25,
+}
+
+const ATTACK_COMBO_WINDOW := 0.58
 const INVULNERABILITY_DURATION := 0.65
-const KNOCKBACK_DECAY := 900.0
+const KNOCKBACK_DECAY := 940.0
 
 const ORBS_REQUIRED := 3
 const BEAST_DURATION := 12.0
@@ -51,16 +103,26 @@ var is_beast_mode := false
 var beast_timer := 0.0
 
 var is_attacking := false
+var is_heavy_attack := false
+var combo_step := 0
 var attack_elapsed := 0.0
+var current_attack_duration := 0.21
+var current_attack_active_start := 0.04
+var current_attack_active_end := 0.14
+var current_attack_lunge := 180.0
 var attack_cooldown_timer := 0.0
+var heavy_cooldown_timer := 0.0
 var invulnerability_timer := 0.0
 var hit_flash_timer := 0.0
 var knockback_velocity := Vector2.ZERO
+var _move_velocity := Vector2.ZERO
+var _lunge_dir := Vector2.RIGHT
+var _queued_attack := ""
 var _hit_targets: Dictionary = {}
 var _footstep_timer := 0.0
-var _combo_alt := false
 var _combo_timer := 0.0
 var _move_ratio := 0.0
+var _mouse_aim_active := false
 
 @onready var shadow: Polygon2D = get_node_or_null("Shadow")
 @onready var silhouette: Node2D = $Silhouette
@@ -70,7 +132,18 @@ var _move_ratio := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
-	_update_visuals()
+	_update_visuals(0.0)
+
+
+func _input(event: InputEvent) -> void:
+	if not _is_arena_playing() or is_dead:
+		return
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if mm.relative.length_squared() > 4.0:
+			_mouse_aim_active = true
+			if not is_attacking:
+				_face_toward_mouse()
 
 
 func reset_for_new_run(spawn_pos: Vector2, bounds: Rect2) -> void:
@@ -86,16 +159,22 @@ func reset_for_new_run(spawn_pos: Vector2, bounds: Rect2) -> void:
 	is_beast_mode = false
 	beast_timer = 0.0
 	is_attacking = false
+	is_heavy_attack = false
+	combo_step = 0
 	attack_elapsed = 0.0
 	attack_cooldown_timer = 0.0
+	heavy_cooldown_timer = 0.0
 	invulnerability_timer = 0.0
 	hit_flash_timer = 0.0
 	knockback_velocity = Vector2.ZERO
+	_move_velocity = Vector2.ZERO
+	_lunge_dir = Vector2.RIGHT
+	_queued_attack = ""
 	velocity = Vector2.ZERO
 	_hit_targets.clear()
-	_combo_alt = false
 	_combo_timer = 0.0
 	_move_ratio = 0.0
+	_mouse_aim_active = false
 	if silhouette != null:
 		silhouette.position.y = 0.0
 	if rig != null and rig.has_method("reset_visuals"):
@@ -109,6 +188,7 @@ func reset_for_new_run(spawn_pos: Vector2, bounds: Rect2) -> void:
 func _physics_process(delta: float) -> void:
 	if not _is_arena_playing():
 		velocity = Vector2.ZERO
+		_move_velocity = Vector2.ZERO
 		_move_ratio = 0.0
 		_update_visuals(delta)
 		return
@@ -127,40 +207,62 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("transform"):
 		try_transform()
 
-	if Input.is_action_just_pressed("attack"):
-		try_attack()
+	# Read attack / power-move inputs (with input buffering for snappy chaining!)
+	if Input.is_action_just_pressed("heavy_attack"):
+		var from_mouse := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+		if is_attacking:
+			_queued_attack = "heavy_mouse" if from_mouse else "heavy"
+		else:
+			try_heavy_attack(from_mouse)
+	elif Input.is_action_just_pressed("attack"):
+		var from_mouse := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		if is_attacking:
+			_queued_attack = "light_mouse" if from_mouse else "light"
+		else:
+			try_attack(from_mouse)
 
 	if is_attacking:
 		attack_elapsed += delta
-		if attack_elapsed >= ATTACK_ACTIVE_START and attack_elapsed <= ATTACK_ACTIVE_END:
+		if attack_elapsed >= current_attack_active_start and attack_elapsed <= current_attack_active_end:
 			_apply_attack_hits()
-		if attack_elapsed >= ATTACK_DURATION:
+		if attack_elapsed >= current_attack_duration:
 			_finish_attack()
+			_consume_queued_attack()
 
 	var direction := Vector2.ZERO
 	if not is_attacking:
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if not is_zero_approx(direction.x):
 			facing = signf(direction.x)
-	_move_ratio = clampf(direction.length(), 0.0, 1.0)
+			_mouse_aim_active = false
+		elif _mouse_aim_active:
+			_face_toward_mouse()
 
-	var move_speed := SPEED * (BEAST_SPEED_MULTIPLIER if is_beast_mode else 1.0)
-	var attack_lunge := Vector2.ZERO
-	if is_attacking and attack_elapsed >= ATTACK_ACTIVE_START and attack_elapsed <= ATTACK_ACTIVE_END:
-		attack_lunge = Vector2(facing * 72.0, 0.0)
-	velocity = direction * move_speed + attack_lunge + knockback_velocity
+	var max_speed := SPEED * (BEAST_SPEED_MULTIPLIER if is_beast_mode else 1.0)
+	var target_vel := direction * max_speed
+	if is_attacking:
+		# Smoothly accelerate into the strike lunge during windup -> active swing, then brake
+		var lunge_curve := _compute_lunge_factor()
+		_move_velocity = _lunge_dir * (current_attack_lunge * lunge_curve)
+	else:
+		var rate := ACCEL if direction.length_squared() > 0.01 else DECEL
+		_move_velocity = _move_velocity.move_toward(target_vel, rate * delta)
+
+	_move_ratio = clampf(_move_velocity.length() / maxf(max_speed, 1.0), 0.0, 1.0) if not is_attacking else 0.0
+	velocity = _move_velocity + knockback_velocity
 	move_and_slide()
 	_clamp_to_bounds()
 	_update_jump(delta, not is_attacking)
-	if not is_attacking and is_zero_approx(jump_height) and direction.length() > 0.1:
+
+	if not is_attacking and is_zero_approx(jump_height) and _move_ratio > 0.22:
 		_footstep_timer -= delta
 		if _footstep_timer <= 0.0:
-			_footstep_timer = 0.28
+			_footstep_timer = lerpf(0.29, 0.21, _move_ratio)
 			footstep.emit()
 			if rig != null and rig.has_method("trigger_footstep"):
 				rig.trigger_footstep()
 	else:
-		_footstep_timer = minf(_footstep_timer, 0.06)
+		_footstep_timer = minf(_footstep_timer, 0.05)
 	_update_visuals(delta)
 
 
@@ -168,23 +270,106 @@ func can_attack() -> bool:
 	return not is_dead and not is_attacking and attack_cooldown_timer <= 0.0
 
 
-func try_attack() -> bool:
+func can_heavy_attack() -> bool:
+	return not is_dead and not is_attacking and heavy_cooldown_timer <= 0.0
+
+
+func try_attack(aim_at_mouse: bool = false) -> bool:
 	if not can_attack():
 		return false
+	if aim_at_mouse:
+		_face_toward_mouse()
 	if _combo_timer > 0.0:
-		_combo_alt = not _combo_alt
+		combo_step = (combo_step + 1) % COMBO_SPECS.size()
 	else:
-		_combo_alt = false
-	_combo_timer = ATTACK_COMBO_WINDOW
-	is_attacking = true
-	attack_elapsed = 0.0
-	attack_cooldown_timer = ATTACK_COOLDOWN
-	_hit_targets.clear()
-	if rig != null and rig.has_method("trigger_attack"):
-		rig.trigger_attack(_combo_alt)
-	attack_started.emit()
-	_update_visuals(0.0)
+		combo_step = 0
+	var spec: Dictionary = COMBO_SPECS[combo_step]
+	_begin_swing(spec, false, aim_at_mouse)
 	return true
+
+
+func try_heavy_attack(aim_at_mouse: bool = false) -> bool:
+	if not can_heavy_attack():
+		return false
+	if aim_at_mouse:
+		_face_toward_mouse()
+	combo_step = 0
+	_begin_swing(HEAVY_SPEC, true, aim_at_mouse)
+	heavy_cooldown_timer = float(HEAVY_SPEC["cooldown"])
+	return true
+
+
+func _begin_swing(spec: Dictionary, heavy: bool, aim_at_mouse: bool) -> void:
+	is_attacking = true
+	is_heavy_attack = heavy
+	attack_elapsed = 0.0
+	current_attack_duration = float(spec["duration"])
+	current_attack_active_start = float(spec["active_start"])
+	current_attack_active_end = float(spec["active_end"])
+	current_attack_lunge = float(spec["lunge"])
+	attack_cooldown_timer = float(spec["cooldown"]) if not heavy else 0.34
+	_combo_timer = 0.0 if heavy else ATTACK_COMBO_WINDOW
+	_queued_attack = ""
+	_hit_targets.clear()
+
+	# Lunge direction blends facing X with subtle depth steer from WASD or mouse aim
+	var steer_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if aim_at_mouse:
+		var to_mouse := get_global_mouse_position() - global_position
+		if to_mouse.length() > 12.0:
+			var aim_y := clampf(to_mouse.y / maxf(absf(to_mouse.x), 80.0), -0.45, 0.45)
+			_lunge_dir = Vector2(facing, aim_y).normalized()
+		else:
+			_lunge_dir = Vector2(facing, 0.0)
+	elif not steer_dir.is_zero_approx():
+		_lunge_dir = Vector2(facing, clampf(steer_dir.y * 0.45, -0.45, 0.45)).normalized()
+	else:
+		_lunge_dir = Vector2(facing, 0.0)
+
+	if rig != null and rig.has_method("trigger_swing"):
+		rig.trigger_swing(combo_step, heavy)
+	elif rig != null and rig.has_method("trigger_attack"):
+		rig.trigger_attack(combo_step % 2 == 1)
+
+	attack_started.emit()
+	combo_attack_started.emit(combo_step, heavy)
+	_update_visuals(0.0)
+
+
+func _consume_queued_attack() -> void:
+	if _queued_attack.is_empty():
+		return
+	var q := _queued_attack
+	_queued_attack = ""
+	if q == "heavy" or q == "heavy_mouse":
+		if can_heavy_attack():
+			try_heavy_attack(q == "heavy_mouse")
+	else:
+		# Allow immediate seamless chaining into next hit of 3-hit combo!
+		if not is_dead and not is_attacking:
+			attack_cooldown_timer = 0.0
+			try_attack(q == "light_mouse")
+
+
+func _compute_lunge_factor() -> float:
+	if not is_attacking:
+		return 0.0
+	var u := clampf(attack_elapsed / maxf(current_attack_duration, 0.001), 0.0, 1.0)
+	if u < 0.20:
+		# Slight coil-up acceleration
+		return lerpf(0.25, 1.15, u / 0.20)
+	elif u < 0.65:
+		# Peak forward burst during active cleave
+		return lerpf(1.15, 0.45, (u - 0.20) / 0.45)
+	else:
+		# Snappy deceleration into follow-through
+		return lerpf(0.45, 0.0, (u - 0.65) / 0.35)
+
+
+func _face_toward_mouse() -> void:
+	var mx := get_global_mouse_position().x
+	if absf(mx - global_position.x) > 8.0:
+		facing = 1.0 if mx >= global_position.x else -1.0
 
 
 func add_orb(count: int = 1) -> void:
@@ -208,18 +393,29 @@ func try_transform() -> bool:
 	beast_timer = BEAST_DURATION
 	orbs_changed.emit(orbs, ORBS_REQUIRED)
 	beast_mode_changed.emit(true, beast_timer)
-	_update_visuals()
+	_update_visuals(0.0)
 	return true
 
 
 func get_attack_damage() -> int:
+	var base: int = int(HEAVY_SPEC["damage"]) if is_heavy_attack else int(COMBO_SPECS[combo_step]["damage"])
 	if is_beast_mode:
-		return int(round(float(ATTACK_DAMAGE) * BEAST_DAMAGE_MULTIPLIER))
-	return ATTACK_DAMAGE
+		return int(round(float(base) * BEAST_DAMAGE_MULTIPLIER))
+	return base
 
 
 func get_attack_range() -> float:
-	return BEAST_ATTACK_RANGE if is_beast_mode else ATTACK_RANGE
+	var base: float = float(HEAVY_SPEC["range"]) if is_heavy_attack else float(COMBO_SPECS[combo_step]["range"])
+	return base * 1.14 if is_beast_mode else base
+
+
+func get_attack_depth() -> float:
+	return float(HEAVY_SPEC["depth"]) if is_heavy_attack else float(COMBO_SPECS[combo_step]["depth"])
+
+
+func get_attack_knockback() -> float:
+	var base: float = float(HEAVY_SPEC["knockback"]) if is_heavy_attack else float(COMBO_SPECS[combo_step]["knockback"])
+	return base * 1.2 if is_beast_mode else base
 
 
 func is_target_in_attack_range(target: Node2D) -> bool:
@@ -228,7 +424,7 @@ func is_target_in_attack_range(target: Node2D) -> bool:
 	var delta_pos: Vector2 = target.global_position - global_position
 	var forward_dist: float = delta_pos.x * facing
 	var depth_dist: float = absf(delta_pos.y)
-	return forward_dist >= -ATTACK_REAR_OVERLAP and forward_dist <= get_attack_range() and depth_dist <= ATTACK_DEPTH_TOLERANCE
+	return forward_dist >= -ATTACK_REAR_OVERLAP and forward_dist <= get_attack_range() and depth_dist <= get_attack_depth()
 
 
 func _is_arena_playing() -> bool:
@@ -265,7 +461,7 @@ func _apply_attack_hits() -> void:
 	if is_dead:
 		return
 	var damage := get_attack_damage()
-	var knockback := BEAST_ATTACK_KNOCKBACK if is_beast_mode else ATTACK_KNOCKBACK
+	var knockback := get_attack_knockback()
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not (node is Node2D):
 			continue
@@ -286,6 +482,7 @@ func _apply_attack_hits() -> void:
 
 func _finish_attack() -> void:
 	is_attacking = false
+	is_heavy_attack = false
 	attack_elapsed = 0.0
 	_hit_targets.clear()
 
@@ -293,7 +490,9 @@ func _finish_attack() -> void:
 func _die() -> void:
 	is_dead = true
 	is_attacking = false
+	is_heavy_attack = false
 	attack_elapsed = 0.0
+	_queued_attack = ""
 	if is_beast_mode:
 		is_beast_mode = false
 		beast_timer = 0.0
@@ -305,6 +504,8 @@ func _die() -> void:
 func _update_timers(delta: float) -> void:
 	if attack_cooldown_timer > 0.0:
 		attack_cooldown_timer = maxf(attack_cooldown_timer - delta, 0.0)
+	if heavy_cooldown_timer > 0.0:
+		heavy_cooldown_timer = maxf(heavy_cooldown_timer - delta, 0.0)
 	if _combo_timer > 0.0:
 		_combo_timer = maxf(_combo_timer - delta, 0.0)
 	if invulnerability_timer > 0.0:
@@ -367,7 +568,7 @@ func _update_visuals(delta: float = 0.0) -> void:
 			jump_speed,
 			is_attacking,
 			attack_elapsed,
-			ATTACK_DURATION,
+			current_attack_duration,
 			hit_flash_timer,
 			invulnerability_timer,
 			is_dead,

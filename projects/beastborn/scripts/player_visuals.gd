@@ -35,7 +35,8 @@ var _hurt_recoil := 0.0
 var _death_progress := 0.0
 var _move_blend := 0.0
 var _slash_trail_alpha := 0.0
-var _slash_combo_alt := false
+var _slash_combo_step := 0
+var _slash_is_heavy := false
 var _slash_progress := 0.0
 
 var _facing := 1.0
@@ -112,9 +113,18 @@ func trigger_hurt() -> void:
 
 
 func trigger_attack(combo_alt: bool) -> void:
-	_slash_combo_alt = combo_alt
+	trigger_swing(1 if combo_alt else 0, false)
+
+
+func trigger_swing(step: int, is_heavy: bool) -> void:
+	_slash_combo_step = step
+	_slash_is_heavy = is_heavy
 	_slash_trail_alpha = 1.0
 	_slash_progress = 0.0
+	if is_heavy:
+		_spawn_dust(Vector2(-10.0, 0.0), 6, 1.35)
+	elif step == 2:
+		_spawn_dust(Vector2(-8.0, 0.0), 4, 1.05)
 
 
 func reset_visuals() -> void:
@@ -160,9 +170,9 @@ func sync_state(
 	_invuln = invulnerability_timer
 
 	var target_move := clampf(move_ratio, 0.0, 1.0) if (not is_dead and not is_attacking and not _is_airborne) else 0.0
-	_move_blend = move_toward(_move_blend, target_move, delta * 10.0)
+	_move_blend = move_toward(_move_blend, target_move, delta * 14.0)
 	if _move_blend > 0.05:
-		_walk_phase += delta * lerpf(6.0, 13.5, _move_blend)
+		_walk_phase += delta * lerpf(8.0, 16.5, _move_blend)
 
 	_land_squash = maxf(_land_squash - delta * 6.5, 0.0)
 	_jump_stretch = maxf(_jump_stretch - delta * 5.8, 0.0)
@@ -193,7 +203,14 @@ func _update_anim_state_name() -> void:
 	elif _hurt_recoil > 0.35:
 		anim_state = "hurt"
 	elif _is_attacking:
-		anim_state = "attack_up" if _slash_combo_alt else "attack_down"
+		if _slash_is_heavy:
+			anim_state = "power_cleave"
+		elif _slash_combo_step == 2:
+			anim_state = "attack_finisher"
+		elif _slash_combo_step == 1:
+			anim_state = "attack_up"
+		else:
+			anim_state = "attack_down"
 	elif _is_airborne:
 		anim_state = "jump_rise" if _jump_vel > 0.0 else "jump_fall"
 	elif _move_blend > 0.12:
@@ -243,16 +260,16 @@ func _apply_pose() -> void:
 	var stride := sin(_walk_phase)
 	var stride_lift := absf(cos(_walk_phase))
 
-	var body_bob := breath * 1.6 * (1.0 - _move_blend) - stride_lift * 5.2 * _move_blend
-	var body_lean := 8.5 * _move_blend - _hurt_recoil * 18.0
+	var body_bob := breath * 1.6 * (1.0 - _move_blend) - stride_lift * 6.0 * _move_blend
+	var body_lean := 12.0 * _move_blend - _hurt_recoil * 18.0
 
-	var front_leg_rot := stride * 34.0 * _move_blend
-	var back_leg_rot := -stride * 34.0 * _move_blend
-	var back_arm_rot := stride * 28.0 * _move_blend - 10.0
-	var front_arm_rot := -stride * 22.0 * _move_blend + 8.0 + breath * 2.5
+	var front_leg_rot := stride * 40.0 * _move_blend
+	var back_leg_rot := -stride * 40.0 * _move_blend
+	var back_arm_rot := stride * 34.0 * _move_blend - 10.0
+	var front_arm_rot := -stride * 26.0 * _move_blend + 8.0 + breath * 2.5
 	var sword_rot := -18.0 + breath * 3.0
 	var head_rot := -body_lean * 0.35 + breath * 1.8
-	var cloak_rot := 8.0 + _move_blend * 22.0 + sin(_time * 4.8 + _walk_phase * 0.5) * (4.5 + _move_blend * 5.5)
+	var cloak_rot := 8.0 + _move_blend * 28.0 + sin(_time * 4.8 + _walk_phase * 0.5) * (4.5 + _move_blend * 6.5)
 
 	# Airborne jump pose
 	if _is_airborne:
@@ -271,55 +288,108 @@ func _apply_pose() -> void:
 		back_arm_rot += _hurt_recoil * 20.0
 		head_rot -= _hurt_recoil * 16.0
 
-	# Full 3-phase Sword Sweep (alternating overhead cleave & rising uppercut)
+	# Full 3-hit Combo + Power Move Sword Sweeps
 	if _is_attacking:
 		var u := _attack_norm
-		if not _slash_combo_alt:
-			# Swing 1: Overhead heavy cleave
-			if u < 0.22:
-				var p := u / 0.22
-				body_lean = lerpf(0.0, -14.0, p)
-				front_arm_rot = lerpf(8.0, -112.0, p)
-				sword_rot = lerpf(-18.0, -34.0, p)
-				back_arm_rot = lerpf(-10.0, 32.0, p)
-				front_leg_rot = -14.0 * p
-				back_leg_rot = 16.0 * p
+		if _slash_is_heavy:
+			# Power Move: Deep molten coil -> huge lunging sundering cleave
+			if u < 0.28:
+				var p := u / 0.28
+				body_lean = lerpf(0.0, -24.0, p)
+				body_bob = 5.0 * p
+				front_arm_rot = lerpf(8.0, -142.0, p)
+				sword_rot = lerpf(-18.0, -48.0, p)
+				back_arm_rot = lerpf(-10.0, 48.0, p)
+				front_leg_rot = -22.0 * p
+				back_leg_rot = 24.0 * p
+				cloak_rot = 16.0
+			elif u < 0.72:
+				var p := _ease_out((u - 0.28) / 0.44)
+				body_lean = lerpf(-24.0, 28.0, p)
+				body_bob = lerpf(5.0, -5.0, p)
+				front_arm_rot = lerpf(-142.0, 78.0, p)
+				sword_rot = lerpf(-48.0, 70.0, p)
+				back_arm_rot = lerpf(48.0, -64.0, p)
+				front_leg_rot = lerpf(-22.0, 34.0, p)
+				back_leg_rot = lerpf(24.0, -36.0, p)
+				cloak_rot = 48.0 + 16.0 * p
+			else:
+				var p := (u - 0.72) / 0.28
+				body_lean = lerpf(28.0, 6.0, p)
+				front_arm_rot = lerpf(78.0, 14.0, p)
+				sword_rot = lerpf(70.0, -14.0, p)
+				back_arm_rot = lerpf(-64.0, -12.0, p)
+		elif _slash_combo_step == 2:
+			# Hit 3 Finisher: Heavy lunging overhead cleave
+			if u < 0.24:
+				var p := u / 0.24
+				body_lean = lerpf(0.0, -19.0, p)
+				front_arm_rot = lerpf(8.0, -132.0, p)
+				sword_rot = lerpf(-18.0, -42.0, p)
+				back_arm_rot = lerpf(-10.0, 40.0, p)
+				front_leg_rot = -18.0 * p
+				back_leg_rot = 20.0 * p
+			elif u < 0.70:
+				var p := _ease_out((u - 0.24) / 0.46)
+				body_lean = lerpf(-19.0, 24.0, p)
+				front_arm_rot = lerpf(-132.0, 72.0, p)
+				sword_rot = lerpf(-42.0, 64.0, p)
+				back_arm_rot = lerpf(40.0, -56.0, p)
+				front_leg_rot = lerpf(-18.0, 28.0, p)
+				back_leg_rot = lerpf(20.0, -30.0, p)
+				cloak_rot = 44.0 + 14.0 * p
+			else:
+				var p := (u - 0.70) / 0.30
+				body_lean = lerpf(24.0, 4.0, p)
+				front_arm_rot = lerpf(72.0, 12.0, p)
+				sword_rot = lerpf(64.0, -14.0, p)
+				back_arm_rot = lerpf(-56.0, -12.0, p)
+		elif _slash_combo_step == 1:
+			# Hit 2: Rising diagonal riposte slash
+			if u < 0.20:
+				var p := u / 0.20
+				body_lean = lerpf(4.0, 16.0, p)
+				front_arm_rot = lerpf(12.0, 70.0, p)
+				sword_rot = lerpf(-12.0, 60.0, p)
+				back_arm_rot = -34.0 * p
 			elif u < 0.68:
-				var p := _ease_out((u - 0.22) / 0.46)
-				body_lean = lerpf(-14.0, 19.0, p)
-				front_arm_rot = lerpf(-112.0, 62.0, p)
-				sword_rot = lerpf(-34.0, 56.0, p)
-				back_arm_rot = lerpf(32.0, -48.0, p)
-				front_leg_rot = lerpf(-14.0, 22.0, p)
-				back_leg_rot = lerpf(16.0, -24.0, p)
+				var p := _ease_out((u - 0.20) / 0.48)
+				body_lean = lerpf(16.0, -14.0, p)
+				front_arm_rot = lerpf(70.0, -104.0, p)
+				sword_rot = lerpf(60.0, -36.0, p)
+				back_arm_rot = lerpf(-34.0, 38.0, p)
+				cloak_rot = 34.0 + 14.0 * p
+			else:
+				var p := (u - 0.68) / 0.32
+				body_lean = lerpf(-14.0, 2.0, p)
+				front_arm_rot = lerpf(-104.0, 8.0, p)
+				sword_rot = lerpf(-36.0, -18.0, p)
+				back_arm_rot = lerpf(38.0, -10.0, p)
+		else:
+			# Hit 1: Snappy downward-forward slash
+			if u < 0.20:
+				var p := u / 0.20
+				body_lean = lerpf(0.0, -13.0, p)
+				front_arm_rot = lerpf(8.0, -106.0, p)
+				sword_rot = lerpf(-18.0, -30.0, p)
+				back_arm_rot = lerpf(-10.0, 28.0, p)
+				front_leg_rot = -12.0 * p
+				back_leg_rot = 14.0 * p
+			elif u < 0.68:
+				var p := _ease_out((u - 0.20) / 0.48)
+				body_lean = lerpf(-13.0, 18.0, p)
+				front_arm_rot = lerpf(-106.0, 58.0, p)
+				sword_rot = lerpf(-30.0, 52.0, p)
+				back_arm_rot = lerpf(28.0, -44.0, p)
+				front_leg_rot = lerpf(-12.0, 22.0, p)
+				back_leg_rot = lerpf(14.0, -24.0, p)
 				cloak_rot = 36.0 + 12.0 * p
 			else:
 				var p := (u - 0.68) / 0.32
-				body_lean = lerpf(19.0, 4.0, p)
-				front_arm_rot = lerpf(62.0, 12.0, p)
-				sword_rot = lerpf(56.0, -12.0, p)
-				back_arm_rot = lerpf(-48.0, -12.0, p)
-		else:
-			# Swing 2: Rising diagonal riposte slash
-			if u < 0.22:
-				var p := u / 0.22
-				body_lean = lerpf(4.0, 14.0, p)
-				front_arm_rot = lerpf(12.0, 68.0, p)
-				sword_rot = lerpf(-12.0, 58.0, p)
-				back_arm_rot = -32.0 * p
-			elif u < 0.68:
-				var p := _ease_out((u - 0.22) / 0.46)
-				body_lean = lerpf(14.0, -12.0, p)
-				front_arm_rot = lerpf(68.0, -96.0, p)
-				sword_rot = lerpf(58.0, -32.0, p)
-				back_arm_rot = lerpf(-32.0, 36.0, p)
-				cloak_rot = 30.0 + 14.0 * p
-			else:
-				var p := (u - 0.68) / 0.32
-				body_lean = lerpf(-12.0, 2.0, p)
-				front_arm_rot = lerpf(-96.0, 8.0, p)
-				sword_rot = lerpf(-32.0, -18.0, p)
-				back_arm_rot = lerpf(36.0, -10.0, p)
+				body_lean = lerpf(18.0, 4.0, p)
+				front_arm_rot = lerpf(58.0, 12.0, p)
+				sword_rot = lerpf(52.0, -12.0, p)
+				back_arm_rot = lerpf(-44.0, -12.0, p)
 
 		head_rot = -body_lean * 0.45
 
@@ -677,29 +747,68 @@ func _draw_sword(c: CanvasItem) -> void:
 
 
 func _draw_slash_layer() -> void:
-	if _slash_trail_alpha <= 0.02 or _is_dead:
+	if _is_dead:
+		return
+
+	# Charge flare during Power Move wind-up
+	if _is_attacking and _slash_is_heavy and _slash_progress < 0.28:
+		var charge_t := _slash_progress / 0.28
+		var charge_pos := Vector2(-12.0, -96.0)
+		slash_layer.draw_circle(charge_pos, 26.0 * (0.5 + 0.6 * charge_t), Color(1.0, 0.52, 0.14, 0.32 * charge_t))
+		slash_layer.draw_circle(charge_pos, 12.0 * (0.5 + 0.5 * charge_t), Color(1.0, 0.92, 0.54, 0.72 * charge_t))
+		return
+
+	if _slash_trail_alpha <= 0.02:
 		return
 
 	var alpha := clampf(_slash_trail_alpha, 0.0, 1.0)
-	var center := Vector2(14.0, -60.0)
-	var start_deg := -112.0 if not _slash_combo_alt else 58.0
-	var end_deg := 52.0 if not _slash_combo_alt else -102.0
-	var sweep_t := clampf((_slash_progress - 0.16) / 0.56, 0.05, 1.0)
-	var cur_end := lerpf(start_deg, end_deg, _ease_out(sweep_t))
-	var tail_start := lerpf(start_deg, cur_end, maxf(sweep_t - 0.55, 0.0))
+	var center := Vector2(18.0 if _slash_is_heavy else 14.0, -60.0)
+	var start_deg := -112.0
+	var end_deg := 52.0
+	var r_in := 44.0
+	var r_out := 86.0
+	var outer_col := Color(0.58, 0.82, 1.0, 0.58 * alpha)
+	var core_col := Color(0.96, 0.98, 1.0, 0.94 * alpha)
 
-	# Outer steel-cyan/amber energy crescent
-	var outer_col := Color(1.0, 0.54, 0.20, 0.72 * alpha) if _is_beast else Color(0.58, 0.82, 1.0, 0.55 * alpha)
-	var core_col := Color(1.0, 0.92, 0.62, 0.92 * alpha) if _is_beast else Color(0.96, 0.98, 1.0, 0.92 * alpha)
-	_draw_crescent_arc(slash_layer, center, 44.0, 86.0, deg_to_rad(tail_start), deg_to_rad(cur_end), outer_col)
-	_draw_crescent_arc(slash_layer, center, 56.0, 82.0, deg_to_rad(lerpf(tail_start, cur_end, 0.25)), deg_to_rad(cur_end), core_col)
+	if _slash_is_heavy:
+		start_deg = -142.0
+		end_deg = 70.0
+		r_in = 48.0
+		r_out = 122.0
+		outer_col = Color(0.98, 0.34, 0.16, 0.78 * alpha)
+		core_col = Color(1.0, 0.92, 0.54, 0.96 * alpha)
+	elif _slash_combo_step == 2:
+		start_deg = -130.0
+		end_deg = 62.0
+		r_in = 46.0
+		r_out = 104.0
+		outer_col = Color(1.0, 0.70, 0.24, 0.72 * alpha)
+		core_col = Color(1.0, 0.96, 0.78, 0.95 * alpha)
+	elif _slash_combo_step == 1:
+		start_deg = 60.0
+		end_deg = -104.0
+		r_in = 44.0
+		r_out = 90.0
+
+	if _is_beast:
+		outer_col = Color(1.0, 0.48, 0.18, 0.78 * alpha)
+		core_col = Color(1.0, 0.92, 0.60, 0.96 * alpha)
+
+	var sweep_start := 0.24 if _slash_is_heavy else 0.16
+	var sweep_t := clampf((_slash_progress - sweep_start) / 0.52, 0.05, 1.0)
+	var cur_end := lerpf(start_deg, end_deg, _ease_out(sweep_t))
+	var tail_start := lerpf(start_deg, cur_end, maxf(sweep_t - 0.58, 0.0))
+
+	_draw_crescent_arc(slash_layer, center, r_in, r_out, deg_to_rad(tail_start), deg_to_rad(cur_end), outer_col)
+	_draw_crescent_arc(slash_layer, center, r_in + 14.0, r_out - 4.0, deg_to_rad(lerpf(tail_start, cur_end, 0.22)), deg_to_rad(cur_end), core_col)
 
 	# Trailing sparks along the slash edge
-	for i in range(4):
-		var a := deg_to_rad(lerpf(tail_start, cur_end, float(i + 1) / 4.5))
-		var r := 74.0 + float(i % 2) * 12.0
+	var spark_count := 7 if _slash_is_heavy else 4
+	for i in range(spark_count):
+		var a := deg_to_rad(lerpf(tail_start, cur_end, float(i + 1) / float(spark_count + 0.5)))
+		var r := (r_out - 10.0) + float(i % 2) * 14.0
 		var sp := center + Vector2(cos(a), sin(a)) * r
-		slash_layer.draw_circle(sp, 2.8 * alpha, core_col)
+		slash_layer.draw_circle(sp, (3.8 if _slash_is_heavy else 2.8) * alpha, core_col)
 
 
 func _draw_crescent_arc(

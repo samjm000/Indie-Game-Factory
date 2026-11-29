@@ -34,7 +34,12 @@ move_down={
 
 attack={
 "deadzone": 0.5,
-"events": [Object(InputEventKey,"physical_keycode":74)]
+"events": [Object(InputEventKey,"physical_keycode":74), Object(InputEventMouseButton,"button_index":1)]
+}
+
+heavy_attack={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":85), Object(InputEventMouseButton,"button_index":2)]
 }
 
 jump={

@@ -68,6 +68,8 @@ func _ready() -> void:
 		player.died.connect(_on_player_died)
 	if not player.attack_started.is_connected(_on_player_attack_started):
 		player.attack_started.connect(_on_player_attack_started)
+	if not player.combo_attack_started.is_connected(_on_player_combo_attack_started):
+		player.combo_attack_started.connect(_on_player_combo_attack_started)
 	if not player.attack_hit.is_connected(_on_player_attack_hit):
 		player.attack_hit.connect(_on_player_attack_hit)
 	if not player.damaged.is_connected(_on_player_damaged):
@@ -390,7 +392,19 @@ func _clear_room_doors() -> void:
 
 
 func _on_player_attack_started() -> void:
-	_play_sfx("sword_swing", 0.93, 1.08, -1.0)
+	pass
+
+
+func _on_player_combo_attack_started(combo_step: int, is_heavy: bool) -> void:
+	if is_heavy:
+		_play_sfx("sword_swing", 0.68, 0.74, 2.5)
+		add_camera_shake(6.5, 0.20)
+	elif combo_step == 2:
+		_play_sfx("sword_swing", 0.84, 0.90, 1.0)
+	elif combo_step == 1:
+		_play_sfx("sword_swing", 1.06, 1.14, -1.0)
+	else:
+		_play_sfx("sword_swing", 0.94, 1.02, -1.0)
 
 
 func _on_player_jumped() -> void:
