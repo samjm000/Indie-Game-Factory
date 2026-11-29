@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy.gd" id="1_enemy"]
+
+[node name="Enemy" type="CharacterBody2D"]
+motion_mode = 1
+script = ExtResource("1_enemy")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+color = Color(0.18, 0.14, 0.13, 0.4)
+polygon = PackedVector2Array(-25, 0, -18, -5, 0, -7, 18, -5, 25, 0, 18, 5, 0, 7, -18, 5)
+
+[node name="Silhouette" type="Node2D" parent="."]
+
+[node name="Body" type="Polygon2D" parent="Silhouette"]
+color = Color(0.39, 0.56, 0.31, 1)
+polygon = PackedVector2Array(-18, -42, 16, -42, 20, -6, 24, 0, 6, 0, 0, -24, -6, 0, -22, 0, -18, -8)
+
+[node name="Armor" type="Polygon2D" parent="Silhouette"]
+color = Color(0.42, 0.3, 0.22, 1)
+polygon = PackedVector2Array(-21, -76, 18, -76, 25, -52, 18, -32, -20, -32, -24, -52)
+
+[node name="Head" type="Polygon2D" parent="Silhouette"]
+color = Color(0.45, 0.62, 0.36, 1)
+polygon = PackedVector2Array(-22, -92, -14, -104, 10, -104, 20, -94, 16, -77, -15, -77)
+
+[node name="WeaponPivot" type="Node2D" parent="Silhouette"]
+position = Vector2(14, -56)
+
+[node name="Weapon" type="Polygon2D" parent="Silhouette/WeaponPivot"]
+color = Color(0.58, 0.54, 0.48, 1)
+polygon = PackedVector2Array(-4, 6, 6, 6, 10, -38, 0, -48, -8, -38)
+
+[node name="TelegraphMarker" type="Polygon2D" parent="Silhouette"]
+visible = false
+color = Color(0.95, 0.35, 0.2, 1)
+polygon = PackedVector2Array(-6, -134, 6, -134, 3, -114, -3, -114)
+
+[node name="SlashArc" type="Polygon2D" parent="Silhouette"]
+visible = false
+color = Color(0.95, 0.72, 0.36, 0.75)
+polygon = PackedVector2Array(18, -74, 58, -64, 72, -46, 56, -30, 20, -38, 44, -48)

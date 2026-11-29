@@ -1,17 +1,31 @@
 extends Node2D
 
 const Player := preload("res://scripts/player.gd")
+const EnemyScene := preload("res://scenes/enemy.tscn")
 const STREET_WIDTH := 3000.0
 const CAMERA_HEIGHT := 360.0
 const WALKABLE_STREET := Rect2(28.0, 420.0, STREET_WIDTH - 56.0, 200.0)
 
+@onready var actors: Node2D = $Actors
 @onready var player: Player = $Actors/Player
 @onready var camera: Camera2D = $Camera2D
 
 
 func _ready() -> void:
 	player.ground_bounds = WALKABLE_STREET
+	for child in actors.get_children():
+		if child != player and "ground_bounds" in child:
+			child.ground_bounds = WALKABLE_STREET
 	_update_camera()
+
+
+func spawn_enemy(variant_name: String, spawn_pos: Vector2) -> CharacterBody2D:
+	var enemy := EnemyScene.instantiate() as CharacterBody2D
+	enemy.variant = variant_name
+	enemy.position = spawn_pos.clamp(WALKABLE_STREET.position, WALKABLE_STREET.end)
+	enemy.ground_bounds = WALKABLE_STREET
+	actors.add_child(enemy)
+	return enemy
 
 
 func _process(_delta: float) -> void:
