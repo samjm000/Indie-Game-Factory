@@ -8,9 +8,8 @@
   <title>Fellwell Island | STELLAX Games</title>
   <link rel="icon" type="image/png" href="../assets/stellax-games-logo.png">
   <link rel="stylesheet" href="../style.css?v=island-discover">
-  <link rel="stylesheet" href="island.css?v=island-discover">
+  <link rel="stylesheet" href="island.css?v=full-scenes">
   <script src="../worlds.js?v=island-motion" defer></script>
-  <script src="tour.js?v=1b8f5342" defer></script>
   <script src="animals.js?v=island-discover" defer></script>
 </head>
 <body class="island-page">
@@ -26,34 +25,40 @@
     </div>
   </header>
   <main id="main">
-    <div class="continuous-tour">
-      <div class="tour-panels">
-        <section class="environment-shot tour-hero" aria-labelledby="tour-title">
-          <img class="environment-image" src="../assets/fellwell-cottage-hi.webp" alt="" fetchpriority="high">
-          <div class="tour-heading">
-            <h1 id="tour-title">Fellwell<br><em>Island</em></h1>
-            <p>One night, a flash jolts Stella awake. Out at sea, a bright light cuts through the dark as a strange fog rolls in. By morning, there’s a chicken frozen solid in Market Square. That’s where Stella and Lemon start looking for answers.</p>
-            <a class="button" href="#bedroom">Explore the island <span aria-hidden="true">↓</span></a>
-          </div>
-        </section>
-        <section id="bedroom" class="environment-shot tour-stop" aria-labelledby="bedroom-title">
-          <img class="environment-image" src="../assets/fellwell-bedroom-hi.webp" alt="Moonlit bedroom with a brass telescope pointed toward the island harbour" loading="lazy">
-          <div class="stop-copy">
-            <p class="eyebrow">The first clue</p>
-            <h2 id="bedroom-title">Stella’s bedroom</h2>
-            <p>Stella grabs her brass telescope and aims it across the bay. The flash came from the abandoned lighthouse. By the time she gets a good look, the light is gone and the fog has swallowed the shore.</p>
-          </div>
-        </section>
-        <section id="market" class="environment-shot tour-stop" aria-labelledby="market-title">
-          <img class="environment-image" src="../assets/fellwell-market-hi.webp" alt="Warm stone shopfronts and colourful awnings lining a coastal market street" loading="lazy">
-          <div class="stop-copy">
-            <p class="eyebrow">Chapter one</p>
-            <h2 id="market-title">Market Square</h2>
-            <p>A chicken stands frozen solid in Market Square. Stella starts asking questions as she takes a loaf of freshly baked bread to <a href="#dad">the local shopkeep</a> at Tideline Trading Co. Across the square, <a href="#rebecca">the witch doctor</a> mixes remedies at her potion shop, Thistle &amp; Toad. Take the side street past the well and the signs will point you towards the harbour.</p>
-          </div>
-        </section>
+    <section class="island-opening" aria-labelledby="tour-title">
+      <div class="tour-heading">
+        <h1 id="tour-title">Fellwell<br><em>Island</em></h1>
+        <h2>Stella &amp; Lemon</h2>
+        <p>Stella loves animals, can’t leave a mystery alone and goes nowhere without Lemon, her golden toy dog.</p>
+        <p>One night, a flash jolts Stella awake. Out at sea, a bright light cuts through the dark as a strange fog rolls in. By morning, there’s a chicken frozen solid in Market Square.</p>
+        <a class="button" href="#bedroom">See Stella’s bedroom <span aria-hidden="true">↓</span></a>
       </div>
-    </div>
+      <div class="duo-art standing-duo">
+        <img src="../assets/fellwell-stella-hi.webp" alt="Stella standing and holding Lemon" width="1024" height="1536" fetchpriority="high">
+      </div>
+    </section>
+    <section id="bedroom" class="landmark-stop environment-shot framed-scene" aria-labelledby="bedroom-title">
+      <img class="landmark-art" data-parallax=".038" width="1672" height="941" src="../assets/fellwell-bedroom-hi.webp" alt="Moonlit bedroom with a brass telescope pointed toward the island harbour" loading="lazy">
+      <div class="stop-copy">
+        <p class="eyebrow">The first clue</p>
+        <h2 id="bedroom-title">Stella’s bedroom</h2>
+        <p>Stella grabs her brass telescope and aims it across the bay. The flash came from the abandoned lighthouse. By the time she gets a good look, the light is gone and the fog has swallowed the shore.</p>
+      </div>
+    </section>
+    <section class="landmark-stop environment-shot framed-scene" aria-labelledby="cottage-title">
+      <img class="landmark-art" data-parallax=".038" src="../assets/fellwell-cottage-hi.webp" width="1672" height="941" alt="Stella’s cottage above the harbour, with the lighthouse visible in the distance" loading="lazy">
+      <div class="stop-copy">
+        <h2 id="cottage-title">Stella’s cottage</h2>
+      </div>
+    </section>
+    <section id="market" class="landmark-stop environment-shot framed-scene" aria-labelledby="market-title">
+      <img class="landmark-art" data-parallax=".038" width="3840" height="1080" src="../assets/fellwell-market-hi.webp" alt="Warm stone shopfronts and colourful awnings lining a coastal market street" loading="lazy">
+      <div class="stop-copy">
+        <p class="eyebrow">Chapter one</p>
+        <h2 id="market-title">Market Square</h2>
+        <p>A chicken stands frozen solid in Market Square. Stella starts asking questions as she takes a loaf of freshly baked bread to <a href="#dad">the local shopkeep</a> at Tideline Trading Co. Across the square, <a href="#rebecca">the witch doctor</a> mixes remedies at her potion shop, Thistle &amp; Toad. Take the side street past the well and the signs will point you towards the harbour.</p>
+      </div>
+    </section>
     <section id="cave" class="landmark-stop" aria-labelledby="cave-title">
       <img class="landmark-art" width="1672" height="941" src="../assets/fellwell-cave-hi.webp" alt="Max reading by lantern light inside his rocky cave hideout" loading="lazy">
       <div class="stop-copy">
@@ -70,16 +75,6 @@
     </section>
     <section id="characters" class="character-directory" aria-labelledby="cast-title">
       <h2 id="cast-title">Meet the islanders</h2>
-      <section class="duo-feature" aria-labelledby="duo-title">
-        <div class="environment-shot duo-art">
-          <img src="../assets/fellwell-stella-hi.webp" alt="Stella holding Lemon" width="1024" height="1536">
-        </div>
-        <div>
-          <h2 id="duo-title">Stella &amp; Lemon</h2>
-          <p>Stella grew up on Fellwell and goes nowhere without Lemon. She loves animals, and once something makes her curious, it’s hard to persuade her to leave it alone.</p>
-          <p>Lemon is soft, golden and very quiet. Her blue collar has a little yellow tag, and she’s usually tucked under Stella’s arm when there’s exploring to do.</p>
-        </div>
-      </section>
       <section class="cast-group" aria-labelledby="family-title">
         <h2 id="family-title">Village and coast</h2>
         <div class="cast-grid">
