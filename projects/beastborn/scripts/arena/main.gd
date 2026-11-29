@@ -65,18 +65,36 @@ var zone_enemies: Array[CharacterBody2D] = []
 var boss_enemy: CharacterBody2D = null
 var total_kills := 0
 
+var shake_timer := 0.0
+var shake_duration := 0.0
+var shake_strength := 0.0
+var _shake_phase := 0.0
+
 @onready var actors: Node2D = $Actors
 @onready var player: Player = $Actors/Player
 @onready var camera: Camera2D = $Camera2D
+@onready var hit_feedback: Node2D = get_node_or_null("HitFeedback")
+@onready var hud: CanvasLayer = get_node_or_null("HUD")
 
 
 func _ready() -> void:
 	player.ground_bounds = WALKABLE_STREET
 	if not player.died.is_connected(_on_player_died):
 		player.died.connect(_on_player_died)
+	if not player.attack_hit.is_connected(_on_player_attack_hit):
+		player.attack_hit.connect(_on_player_attack_hit)
+	if not player.damaged.is_connected(_on_player_damaged):
+		player.damaged.connect(_on_player_damaged)
+	if not player.beast_mode_changed.is_connected(_on_player_beast_mode_changed):
+		player.beast_mode_changed.connect(_on_player_beast_mode_changed)
+
 	for child in actors.get_children():
 		if child != player and "ground_bounds" in child:
 			child.ground_bounds = WALKABLE_STREET
+
+	if hud != null and hud.has_method("bind"):
+		hud.bind(self, player)
+
 	_update_camera()
 	_emit_encounter_state()
 
@@ -93,8 +111,15 @@ func _physics_process(_delta: float) -> void:
 			_start_encounter(current_zone_index)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_update_camera()
+	_update_camera_shake(delta)
+
+
+func add_camera_shake(strength: float, duration: float) -> void:
+	shake_strength = maxf(shake_strength, strength)
+	shake_duration = maxf(shake_duration, duration)
+	shake_timer = maxf(shake_timer, duration)
 
 
 func spawn_enemy(variant_name: String, spawn_pos: Vector2, bounds: Rect2 = WALKABLE_STREET) -> CharacterBody2D:
@@ -122,11 +147,21 @@ func restart_run() -> void:
 	total_kills = 0
 	game_state = GameState.PLAYING
 
+	shake_timer = 0.0
+	shake_duration = 0.0
+	shake_strength = 0.0
+	camera.offset = Vector2.ZERO
+
+	if hit_feedback != null and hit_feedback.has_method("clear_effects"):
+		hit_feedback.clear_effects()
+
 	player.reset_for_new_run(PLAYER_SPAWN, WALKABLE_STREET)
 	_update_camera()
 	queue_redraw()
 	game_state_changed.emit(game_state)
 	_emit_encounter_state()
+	if hud != null and hud.has_method("reset_hud"):
+		hud.reset_hud()
 
 
 func get_active_enemies_remaining() -> int:
@@ -167,6 +202,23 @@ func _start_encounter(index: int) -> void:
 	_emit_encounter_state()
 
 
+func _on_player_attack_hit(target: Node2D, amount: int) -> void:
+	if hit_feedback != null and hit_feedback.has_method("spawn_hit"):
+		hit_feedback.spawn_hit(target.global_position + Vector2(0, -64), amount, player.is_beast_mode, false)
+	add_camera_shake(7.0 if player.is_beast_mode else 4.5, 0.16 if player.is_beast_mode else 0.12)
+
+
+func _on_player_damaged(amount: int, _current_hp: int, _max_hp: int) -> void:
+	if hit_feedback != null and hit_feedback.has_method("spawn_hit"):
+		hit_feedback.spawn_hit(player.global_position + Vector2(0, -70), amount, false, true)
+	add_camera_shake(8.5, 0.20)
+
+
+func _on_player_beast_mode_changed(active: bool, _time_remaining: float) -> void:
+	if active:
+		add_camera_shake(7.5, 0.22)
+
+
 func _on_enemy_died(enemy: Node2D) -> void:
 	if game_state != GameState.PLAYING:
 		return
@@ -176,6 +228,7 @@ func _on_enemy_died(enemy: Node2D) -> void:
 
 	if zone_active:
 		if boss_enemy != null and enemy == boss_enemy:
+			add_camera_shake(11.0, 0.30)
 			_clear_remaining_zone_minions()
 			_complete_current_zone()
 			_set_game_state(GameState.VICTORY)
@@ -234,6 +287,21 @@ func _update_camera() -> void:
 	var half_width := minf(get_viewport_rect().size.x, STREET_WIDTH) * 0.5
 	var center_x := clampf(player.position.x, half_width, STREET_WIDTH - half_width)
 	camera.position = Vector2(center_x, CAMERA_HEIGHT)
+
+
+func _update_camera_shake(delta: float) -> void:
+	if shake_timer > 0.0:
+		shake_timer = maxf(shake_timer - delta, 0.0)
+		_shake_phase += delta * 58.0
+		var decay := shake_timer / maxf(shake_duration, 0.001)
+		var mag := shake_strength * decay
+		camera.offset = Vector2(sin(_shake_phase) * mag, cos(_shake_phase * 1.37) * mag * 0.65)
+		if shake_timer <= 0.0:
+			shake_strength = 0.0
+			shake_duration = 0.0
+			camera.offset = Vector2.ZERO
+	elif camera.offset != Vector2.ZERO:
+		camera.offset = Vector2.ZERO
 
 
 func _draw() -> void:

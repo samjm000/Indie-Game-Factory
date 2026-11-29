@@ -257,6 +257,7 @@ func take_damage(amount: int, knockback_x: float = 0.0) -> bool:
 	if health <= 0:
 		_die()
 
+	queue_redraw()
 	_update_visuals()
 	return true
 
@@ -381,3 +382,15 @@ func _update_visuals() -> void:
 		telegraph_marker.visible = (state == State.TELEGRAPH and not is_dead)
 	if slash_arc != null:
 		slash_arc.visible = (state == State.ATTACK and not is_dead)
+
+
+func _draw() -> void:
+	if is_dead or is_boss or health >= max_health:
+		return
+	var visual_scale: float = VARIANT_STATS.get(variant, VARIANT_STATS["goblin"])["visual_scale"]
+	var bar_w := 46.0
+	var bar_h := 6.0
+	var bar_pos := Vector2(-bar_w * 0.5, -118.0 * visual_scale)
+	var ratio := clampf(float(health) / maxf(float(max_health), 1.0), 0.0, 1.0)
+	draw_rect(Rect2(bar_pos - Vector2(1, 1), Vector2(bar_w + 2, bar_h + 2)), Color(0.08, 0.08, 0.10, 0.85))
+	draw_rect(Rect2(bar_pos, Vector2(bar_w * ratio, bar_h)), Color(0.88, 0.30, 0.25, 0.95))
