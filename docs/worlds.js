@@ -35,11 +35,11 @@ reducedMotion.addEventListener("change", queuePaint);
 queuePaint();
 
 
-const stanceObserver = new IntersectionObserver(entries => {
+const motionObserver = new IntersectionObserver(entries => {
   for (const entry of entries) {
     if (!entry.isIntersecting || reducedMotion.matches) continue;
     entry.target.classList.add("is-in-view");
-    stanceObserver.unobserve(entry.target);
+    motionObserver.unobserve(entry.target);
   }
 }, { threshold: .35 });
-for (const figure of document.querySelectorAll(".standing-duo")) stanceObserver.observe(figure);
+for (const element of document.querySelectorAll(".standing-duo, .scene-effect")) motionObserver.observe(element);

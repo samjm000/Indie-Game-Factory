@@ -153,3 +153,55 @@ summary { color: var(--gold); font-weight: bold; cursor: pointer; }
 }
 .button.fellwell-explore:hover { background: #ffedbc; }
 .concept-grid .rpg-concept img { aspect-ratio: 1; }
+
+.scene-effect { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.scene-effect span { position: absolute; opacity: 0; }
+
+.lighthouse-effect span:first-child {
+  inset: 0;
+  background: radial-gradient(ellipse at 84% 34%, #fff5bc99, #ffedc240 17%, transparent 48%);
+}
+.lighthouse-effect span:last-child {
+  inset: 25% -18% 0;
+  background:
+    radial-gradient(ellipse at 77% 54%, #def3fb86 1%, transparent 35%),
+    radial-gradient(ellipse at 42% 71%, #c1dce594, transparent 40%),
+    radial-gradient(ellipse at 11% 57%, #cde9f58c, transparent 26%);
+  filter: blur(clamp(7px, 1.2vw, 18px));
+}
+.tour-hero .tour-heading, .tour-hero .island-stops { position: relative; z-index: 1; }
+.tour-hero .island-stops { position: absolute; }
+
+.embers-effect span {
+  left: 74%;
+  bottom: 12%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffd695;
+  box-shadow: -1.6rem -1.4rem 1px #ff9d4d, 1rem -2.9rem #ffcb71, 2.7rem .85rem 2px #e97d3d, -3rem -.2rem #ffbd69;
+}
+.embers-effect span:last-child { left: 83%; bottom: 22%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lighthouse-effect.is-in-view span:first-child { animation: lighthouse-glow 5s ease-in-out both; }
+  .lighthouse-effect.is-in-view span:last-child { animation: island-fog 4.6s ease-in-out .35s both; }
+  .embers-effect.is-in-view span { animation: rising-embers 3.6s ease-out both; }
+  .embers-effect.is-in-view span:last-child { animation-delay: .65s; }
+}
+@keyframes lighthouse-glow {
+  0%, 9%, 72%, 100% { opacity: 0; }
+  33% { opacity: .88; }
+  51% { opacity: .36; }
+}
+@keyframes island-fog {
+  0% { opacity: 0; transform: translateX(24%); }
+  38% { opacity: .75; }
+  70% { opacity: .55; }
+  100% { opacity: 0; transform: translateX(-22%); }
+}
+@keyframes rising-embers {
+  0% { opacity: 0; transform: translateY(0); }
+  32% { opacity: .93; }
+  100% { opacity: 0; transform: translate(1rem, -5rem); }
+}
