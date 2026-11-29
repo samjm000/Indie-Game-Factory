@@ -17,9 +17,9 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline
 .skip-link:focus { transform: none; }
 .site-header { background: #161329; border-bottom: 1px solid #ffffff20; }
 .header-inner, .site-footer { max-width: 84rem; margin-inline: auto; padding: 1rem clamp(1rem, 5vw, 4.8rem); display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
-.wordmark { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; font-size: .91rem; letter-spacing: .14em; font-weight: 900; white-space: nowrap; }
-.wordmark-games { color: var(--gold); }
-.brand-mark { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border: 1px solid #ffcb83aa; border-radius: 50%; color: var(--gold); font-size: 1.3rem; line-height: 1; letter-spacing: 0; }
+.wordmark { display: inline-flex; align-items: center; flex-shrink: 0; }
+.brand-logo { display: block; width: 4.5rem; height: 4.5rem; border-radius: .45rem; }
+.site-footer .brand-logo { width: 3.25rem; height: 3.25rem; }
 nav { display: flex; gap: clamp(.75rem, 3vw, 2.25rem); }
 nav a { color: var(--muted); text-decoration: none; font-weight: bold; font-size: .9rem; }
 nav a:hover { color: var(--gold); }
@@ -56,7 +56,15 @@ h2 { font-size: clamp(2.8rem, 7vw, 5.3rem); letter-spacing: -.055em; line-height
 .game-day { background: #162d34; }
 .game-art { aspect-ratio: 2 / 1; position: relative; overflow: hidden; border-bottom: 1px solid #ffffff2a; }
 .game-art img { display: block; width: 100%; height: 100%; }
-.game-capture { aspect-ratio: 16 / 9; }
+.game-capture { aspect-ratio: 16 / 9; margin: 0; }
+.game-capture figcaption { position: absolute; right: .75rem; bottom: .75rem; padding: .35rem .6rem; border-radius: .3rem; background: #171225eb; color: var(--cream); font-size: .83rem; }
+.concept-gallery { margin-top: 1.45rem; }
+.concept-gallery h4 { margin: 0 0 .7rem; color: var(--gold); }
+.concept-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.concept-grid figure { margin: 0; }
+.concept-grid a { display: block; }
+.concept-grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .35rem; }
+.concept-grid figcaption { margin-top: .35rem; color: var(--muted); font-size: .85rem; }
 .game-capture img { object-fit: cover; }
 .character-portrait { aspect-ratio: 16 / 9; padding: .85rem 1rem; }
 .character-portrait img { object-fit: contain; filter: drop-shadow(0 .65rem .75rem #18374c75); }

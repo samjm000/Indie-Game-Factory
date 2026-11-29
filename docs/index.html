@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#161329">
   <meta name="description" content="Stellax Games is an independent game studio. Explore two worlds in development: Beastborne and Fellwell Island.">
   <title>Stellax Games</title>
+  <link rel="icon" type="image/png" href="assets/stellax-games-logo.png">
   <link rel="stylesheet" href="style.css">
   <script src="worlds.js" defer></script>
 </head>
@@ -13,7 +14,7 @@
   <a class="skip-link" href="#games">Skip to games</a>
   <header class="site-header">
     <div class="header-inner">
-      <a class="wordmark" href="#top" aria-label="Stellax Games home"><span class="brand-mark" aria-hidden="true">✦</span><span>STELLAX<span class="wordmark-games"> GAMES</span></span></a>
+      <a class="wordmark" href="#top" aria-label="Stellax Games home"><img class="brand-logo" src="assets/stellax-games-logo.png" alt="" width="256" height="256"></a>
       <nav aria-label="Main navigation">
         <a href="#beastborne">Beastborne</a>
         <a href="#fellwell">Fellwell Island</a>
@@ -24,7 +25,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-art" aria-hidden="true">
         <div class="hero-scene night-scene" data-scene>
-          <img class="world-art castle-art" src="assets/beastborne-castle.png" alt="" width="1280" height="720">
+          <img class="world-art castle-art" src="assets/beastborne-siege.jpg" alt="" width="1440" height="810" fetchpriority="high">
         </div>
         <div class="hero-scene day-scene" data-scene>
           <img class="world-art stella-art" src="assets/stella-and-lemon.png" alt="">
@@ -47,9 +48,10 @@
       </div>
       <div class="game-grid">
         <article id="beastborne" class="game game-night" aria-labelledby="beastborne-title">
-          <div class="game-art game-capture">
-            <img src="assets/beastborne-castle.png" alt="The young warrior fighting a guard in the torchlit Entrapment Castle" width="1280" height="720" loading="lazy">
-          </div>
+          <figure class="game-art game-capture">
+            <img src="assets/beastborne-siege.jpg" alt="A sword fight in a torchlit village beneath a moonlit castle" width="1440" height="810" loading="lazy">
+            <figcaption>Combat concept art</figcaption>
+          </figure>
           <div class="game-body">
             <p class="eyebrow game-genre">Dark fantasy beat ’em up</p>
             <h3 id="beastborne-title">Beastborne</h3>
@@ -59,6 +61,23 @@
               <summary>More about Beastborne</summary>
               <p>Fight with quick blades, seek out mages and wizards, and take on side quests as you journey through the kingdom. Somewhere in the darkness lies the truth about your family. The Beastbornes carried the spirit of a beast, and learning to unleash it might give you a chance when you return to face the Shakan.</p>
             </details>
+            <section class="concept-gallery" aria-labelledby="concept-gallery-title">
+              <h4 id="concept-gallery-title">Concept gallery</h4>
+              <div class="concept-grid">
+                <figure>
+                  <a href="assets/beastborne-village.jpg">
+                    <img src="assets/beastborne-village.jpg" alt="Wide village scene with a stone bridge, waterfalls and the castle above" width="960" height="720" loading="lazy">
+                    </a>
+                  <figcaption>Village combat study</figcaption>
+                </figure>
+                <figure>
+                  <a href="assets/beastborne-title-concept.jpg">
+                    <img src="assets/beastborne-title-concept.jpg" alt="Beastborn title screen with a cloaked warrior facing goblins" width="960" height="540" loading="lazy">
+                    </a>
+                  <figcaption>Title screen mockup</figcaption>
+                </figure>
+              </div>
+            </section>
           </div>
         </article>
         <article id="fellwell" class="game game-day" aria-labelledby="fellwell-title">
@@ -95,7 +114,7 @@
     </section>
   </main>
   <footer class="site-footer">
-    <a class="wordmark" href="#top" aria-label="Stellax Games, back to top"><span class="brand-mark" aria-hidden="true">✦</span><span>STELLAX<span class="wordmark-games"> GAMES</span></span></a>
+    <a class="wordmark" href="#top" aria-label="Stellax Games, back to top"><img class="brand-logo" src="assets/stellax-games-logo.png" alt="" width="256" height="256"></a>
     <small>© Stellax Games</small>
   </footer>
 </body>
