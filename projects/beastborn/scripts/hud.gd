@@ -84,7 +84,7 @@ func _process(_delta: float) -> void:
 
 	if _player.is_beast_mode:
 		var ratio := clampf(_player.beast_timer / _player.BEAST_DURATION, 0.0, 1.0)
-		beast_bar_fill.size.x = 180.0 * ratio
+		beast_bar_fill.size.x = maxf(beast_bar_bg.size.x, beast_bar_bg.custom_minimum_size.x) * ratio
 		orb_status_label.text = "BEAST FORM  %.1fs" % _player.beast_timer
 		orb_status_label.add_theme_color_override("font_color", Color("ff9e44"))
 
@@ -121,7 +121,7 @@ func _on_beast_mode_changed(active: bool, time_remaining: float) -> void:
 	beast_bar_bg.visible = active
 	if active:
 		var ratio := clampf(time_remaining / _player.BEAST_DURATION, 0.0, 1.0)
-		beast_bar_fill.size.x = 180.0 * ratio
+		beast_bar_fill.size.x = maxf(beast_bar_bg.size.x, beast_bar_bg.custom_minimum_size.x) * ratio
 		orb_status_label.text = "BEAST FORM  %.1fs" % time_remaining
 		orb_status_label.add_theme_color_override("font_color", Color("ff9e44"))
 	elif _player != null:
@@ -190,7 +190,9 @@ func _update_boss_bar() -> void:
 	boss_panel.visible = show_boss
 	if show_boss:
 		var ratio := clampf(float(boss.health) / maxf(float(boss.max_health), 1.0), 0.0, 1.0)
-		boss_bar_fill.size.x = 380.0 * ratio
+		var boss_bg := boss_bar_fill.get_parent() as Control
+		var bar_w := maxf(boss_bg.size.x, boss_bg.custom_minimum_size.x) if boss_bg != null else 380.0
+		boss_bar_fill.size.x = bar_w * ratio
 		boss_name_label.text = "IRONJAW WARCHIEF   %d / %d" % [boss.health, boss.max_health]
 
 
