@@ -7,11 +7,11 @@
   <meta name="description" content="Follow Stella and Lemon from the cottage to Market Square and Max’s cave.">
   <title>Fellwell Island | STELLAX Games</title>
   <link rel="icon" type="image/png" href="../assets/stellax-games-logo.png">
-  <link rel="stylesheet" href="../style.css?v=title-and-island">
-  <link rel="stylesheet" href="island.css?v=animal-cast">
+  <link rel="stylesheet" href="../style.css?v=island-discover">
+  <link rel="stylesheet" href="island.css?v=island-discover">
   <script src="../worlds.js?v=island-motion" defer></script>
   <script src="tour.js?v=1b8f5342" defer></script>
-  <script src="animals.js?v=animal-cast" defer></script>
+  <script src="animals.js?v=island-discover" defer></script>
 </head>
 <body class="island-page">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -20,6 +20,7 @@
       <a class="wordmark" href="../" aria-label="STELLAX Games home"><span class="brand-emblem" aria-hidden="true"></span><span class="brand-name">STELLAX <span>Games</span></span></a>
       <nav aria-label="Fellwell Island">
         <a href="#main">Island tour</a>
+        <a href="#island-map">Map</a>
         <a href="#characters">Characters</a>
       </nav>
     </div>
@@ -27,40 +28,46 @@
   <main id="main">
     <div class="continuous-tour">
       <div class="tour-panels">
-    <section class="environment-shot tour-hero" aria-labelledby="tour-title">
-      <img class="environment-image" src="../assets/fellwell-cottage-hi.webp" alt="" fetchpriority="high">
-      <div class="tour-heading">
-        <h1 id="tour-title">Fellwell<br><em>Island</em></h1>
-        <p>One night, a flash jolts Stella awake. Out at sea, a bright light cuts through the dark as a strange fog rolls in. By morning, there’s a chicken frozen solid in Market Square. That’s where Stella and Lemon start looking for answers.</p>
-        <a class="button" href="#bedroom">Explore the island</a>
+        <section class="environment-shot tour-hero" aria-labelledby="tour-title">
+          <img class="environment-image" src="../assets/fellwell-cottage-hi.webp" alt="" fetchpriority="high">
+          <div class="tour-heading">
+            <h1 id="tour-title">Fellwell<br><em>Island</em></h1>
+            <p>One night, a flash jolts Stella awake. Out at sea, a bright light cuts through the dark as a strange fog rolls in. By morning, there’s a chicken frozen solid in Market Square. That’s where Stella and Lemon start looking for answers.</p>
+            <a class="button" href="#bedroom">Explore the island <span aria-hidden="true">↓</span></a>
+          </div>
+        </section>
+        <section id="bedroom" class="environment-shot tour-stop" aria-labelledby="bedroom-title">
+          <img class="environment-image" src="../assets/fellwell-bedroom-hi.webp" alt="Moonlit bedroom with a brass telescope pointed toward the island harbour" loading="lazy">
+          <div class="stop-copy">
+            <p class="eyebrow">The first clue</p>
+            <h2 id="bedroom-title">Stella’s bedroom</h2>
+            <p>Stella grabs her brass telescope and aims it across the bay. The flash came from the abandoned lighthouse. By the time she gets a good look, the light is gone and the fog has swallowed the shore.</p>
+          </div>
+        </section>
+        <section id="market" class="environment-shot tour-stop" aria-labelledby="market-title">
+          <img class="environment-image" src="../assets/fellwell-market-hi.webp" alt="Warm stone shopfronts and colourful awnings lining a coastal market street" loading="lazy">
+          <div class="stop-copy">
+            <p class="eyebrow">Chapter one</p>
+            <h2 id="market-title">Market Square</h2>
+            <p>A chicken stands frozen solid in Market Square. Stella starts asking questions as she takes a loaf of freshly baked bread to <a href="#dad">the local shopkeep</a> at Tideline Trading Co. Across the square, <a href="#rebecca">the witch doctor</a> mixes remedies at her potion shop, Thistle &amp; Toad. Take the side street past the well and the signs will point you towards the harbour.</p>
+          </div>
+        </section>
       </div>
-    </section>
-    <section id="bedroom" class="environment-shot tour-stop" aria-labelledby="bedroom-title">
-      <img class="environment-image" src="../assets/fellwell-bedroom-hi.webp" alt="Moonlit bedroom with a brass telescope pointed toward the island harbour" loading="lazy">
-      <div class="stop-copy">
-        <p class="eyebrow">The first clue</p>
-        <h2 id="bedroom-title">Stella’s bedroom</h2>
-        <p>Stella grabs her brass telescope and aims it across the bay. The flash came from the abandoned lighthouse. By the time she gets a good look, the light is gone and the fog has swallowed the shore.</p>
-      </div>
-    </section>
-    <section id="market" class="environment-shot tour-stop" aria-labelledby="market-title">
-      <img class="environment-image" src="../assets/fellwell-market-hi.webp" alt="Warm stone shopfronts and colourful awnings lining a coastal market street" loading="lazy">
-      <div class="stop-copy">
-        <p class="eyebrow">Chapter one</p>
-        <h2 id="market-title">Market Square</h2>
-        <p>A chicken stands frozen solid in Market Square. Stella starts asking questions as she takes a loaf of freshly baked bread to <a href="#dad">the local shopkeep</a> at Tideline Trading Co. Across the square, <a href="#rebecca">the witch doctor</a> mixes remedies at her potion shop, Thistle &amp; Toad. Take the side street past the well and the signs will point you towards the harbour.</p>
-      </div>
-    </section>
-    <section id="cave" class="environment-shot tour-stop" aria-labelledby="cave-title">
-      <img class="environment-image" src="../assets/fellwell-cave-hi.webp" alt="Max reading by lantern light inside his rocky cave hideout" loading="lazy">
+    </div>
+    <section id="cave" class="landmark-stop" aria-labelledby="cave-title">
+      <img class="landmark-art" width="1672" height="941" src="../assets/fellwell-cave-hi.webp" alt="Max reading by lantern light inside his rocky cave hideout" loading="lazy">
       <div class="stop-copy">
         <p class="eyebrow">Beyond the village</p>
         <h2 id="cave-title">Max’s cave</h2>
         <p>Stella’s little brother Max made himself a camp at the far end of the island. Follow his trail and you’ll find blankets, maps and a telescope of his own. From the cave mouth, you can see how much of Fellwell is still left to explore.</p>
       </div>
     </section>
-      </div>
-    </div>
+    <section id="island-map" class="landmark-stop" aria-labelledby="island-map-title">
+      <h2 id="island-map-title">Map of Fellwell Island</h2>
+      <a class="map-link" href="../assets/fellwell-island-map.webp" aria-label="Open the full-size Fellwell Island map">
+        <img class="landmark-art" src="../assets/fellwell-island-map.webp" width="1448" height="1086" alt="Illustrated map showing Stella’s house, Max’s cave, the market, the harbour and the lighthouse" loading="lazy">
+      </a>
+    </section>
     <section id="characters" class="character-directory" aria-labelledby="cast-title">
       <h2 id="cast-title">Meet the islanders</h2>
       <section class="duo-feature" aria-labelledby="duo-title">
@@ -71,7 +78,6 @@
           <h2 id="duo-title">Stella &amp; Lemon</h2>
           <p>Stella grew up on Fellwell and goes nowhere without Lemon. She loves animals, and once something makes her curious, it’s hard to persuade her to leave it alone.</p>
           <p>Lemon is soft, golden and very quiet. Her blue collar has a little yellow tag, and she’s usually tucked under Stella’s arm when there’s exploring to do.</p>
-          <blockquote>“Tomorrow, Lemon. We’re finding out what that was.”</blockquote>
         </div>
       </section>
       <section class="cast-group" aria-labelledby="family-title">
@@ -125,8 +131,6 @@
             <figcaption>Red</figcaption>
           </figure>
         </div>
-        <button type="button" class="button guinea-play" hidden>Watch the guinea pigs</button>
-        <p class="animal-play-status" role="status" hidden></p>
       </section>
       <section class="cast-group animal-gallery" id="animals" aria-labelledby="animals-title">
         <h2 id="animals-title">More Fellwell animals</h2>
@@ -140,7 +144,7 @@
             <figcaption>Donkey</figcaption>
           </figure>
           <figure class="animal-card">
-            <img src="../assets/fellwell-sheep.webp" alt="The Fellwell sheep and lambs" loading="lazy">
+            <img class="sheep-motion" data-animal-gesture="2600" src="../assets/fellwell-sheep.webp" alt="The Fellwell sheep and lambs" loading="lazy">
             <figcaption>The sheep</figcaption>
           </figure>
           <figure class="animal-card">
@@ -155,16 +159,16 @@
             <img src="../assets/fellwell-tarpa.webp" alt="Tarpa, the fluffy dog" loading="lazy">
             <figcaption>Tarpa</figcaption>
           </figure>
-          <figure class="animal-card">
-            <img src="../assets/fellwell-gray-bat.webp" alt="A little grey Fellwell bat" loading="lazy">
+          <figure class="animal-card bat-card">
+            <img src="../assets/fellwell-gray-bat.webp" data-animal-motion="../assets/fellwell-gray-bat-flying.webp" alt="A little grey Fellwell bat" loading="lazy">
             <figcaption>Little grey bat</figcaption>
           </figure>
-          <figure class="animal-card">
-            <img src="../assets/fellwell-brown-bat.webp" alt="A brown Fellwell bat" loading="lazy">
+          <figure class="animal-card bat-card">
+            <img src="../assets/fellwell-brown-bat.webp" data-animal-motion="../assets/fellwell-brown-bat-flying.webp" alt="A brown Fellwell bat" loading="lazy">
             <figcaption>Brown bat</figcaption>
           </figure>
-          <figure class="animal-card">
-            <img src="../assets/fellwell-black-bat.webp" alt="A black Fellwell bat" loading="lazy">
+          <figure class="animal-card bat-card">
+            <img src="../assets/fellwell-black-bat.webp" data-animal-motion="../assets/fellwell-black-bat-flying.webp" alt="A black Fellwell bat" loading="lazy">
             <figcaption>Black bat</figcaption>
           </figure>
         </div>
@@ -180,7 +184,11 @@
             </div>
           </article>
           <article><h3>Mrs Boggins</h3><p>Stella can see Mrs Boggins hanging out her washing through the telescope. Whatever happened at the lighthouse, Mrs Boggins carries on all the same.</p></article>
-          <article><h3>The wardrobe mouse</h3><p>This smartly dressed mouse has a hole in Stella’s wardrobe and a surprising taste in music. Open the cupboard and you might catch a glimpse.</p></article>
+          <article class="mouse-card">
+            <div class="mouse-stage"><img data-animal-gesture="1700" src="../assets/fellwell-wardrobe-mouse.webp" alt="The wardrobe mouse dressed for a party" loading="lazy"></div>
+            <h3>The wardrobe mouse</h3>
+            <p>This smartly dressed mouse has a hole in Stella’s wardrobe and a surprising taste in music. Open the cupboard and you might catch a glimpse.</p>
+          </article>
         </div>
       </section>
     </section>
