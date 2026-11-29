@@ -38,13 +38,12 @@ nav { display: flex; gap: clamp(.75rem, 3vw, 2.25rem); }
 nav a { color: var(--muted); text-decoration: none; font-weight: bold; font-size: .9rem; }
 nav a:hover { color: var(--gold); }
 [data-parallax] { translate: 0 var(--parallax-y, 0px); }
-.studio-home { background: #0a1126; }
+.studio-home { background: #010927; }
 .studio-hero {
   display: grid;
   place-items: center;
   padding: clamp(2rem, 5vw, 4rem) 1rem;
   text-align: center;
-  background: radial-gradient(ellipse at 50% 26%, #102344 0%, #0a1126 69%);
 }
 .hero-content { width: min(76rem, 100%); }
 .eyebrow { font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 900; margin: 0; }
