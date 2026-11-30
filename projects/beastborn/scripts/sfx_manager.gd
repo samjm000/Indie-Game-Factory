@@ -129,6 +129,28 @@ func _bake_all_sounds() -> void:
 	_sounds["victory"] = _bake_victory()
 	_sounds["defeat"] = _bake_defeat()
 	_sounds["castle_ambience"] = _bake_castle_ambience()
+	_sounds["coin"] = _bake_coin()
+	_sounds["apple"] = _bake_apple()
+	_sounds["chest_open"] = _bake_chest_open()
+	_sounds["wood_break"] = _bake_wood_break()
+	_sounds["shield_clang"] = _bake_shield_clang()
+	_sounds["magic_cast"] = _bake_magic_cast()
+	_sounds["level_up"] = _bake_level_up()
+	_sounds["boss_roar"] = _bake_boss_roar()
+	_sounds["shop_buy"] = _bake_shop_buy()
+	_apply_external_overrides()
+
+
+func _apply_external_overrides() -> void:
+	for key: Variant in _sounds.keys():
+		var name_str: String = String(key)
+		for ext: String in [".wav", ".ogg"]:
+			var path := "res://assets/sfx/%s%s" % [name_str, ext]
+			if ResourceLoader.exists(path):
+				var res := load(path)
+				if res is AudioStream:
+					_sounds[name_str] = res
+					break
 
 
 func _make_wav(samples: PackedFloat32Array, loop: bool = false) -> AudioStreamWAV:
@@ -500,3 +522,123 @@ func _bake_castle_ambience() -> AudioStreamWAV:
 		var alpha := float(i) / float(fade_len)
 		out[i] = lerpf(out[n - fade_len + i], out[i], alpha)
 	return _make_wav(out, true)
+
+
+
+func _bake_coin() -> AudioStreamWAV:
+	var n := int(0.16 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var f := 1318.5 if t < 0.055 else 1760.0
+		out[i] = clampf(sin(TAU * f * t) * exp(-t * 16.0) * 0.42, -1.0, 1.0)
+	return _make_wav(out)
+
+
+func _bake_apple() -> AudioStreamWAV:
+	var n := int(0.14 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var crunch := _rng.randf_range(-1.0, 1.0) * exp(-t * 28.0) * 0.45
+		var chime := sin(TAU * lerpf(420.0, 680.0, t / 0.14) * t) * exp(-t * 14.0) * 0.28
+		out[i] = clampf(crunch + chime, -1.0, 1.0)
+	return _make_wav(out)
+
+
+func _bake_chest_open() -> AudioStreamWAV:
+	var n := int(0.38 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var notes: Array[float] = [392.0, 493.88, 587.33, 783.99]
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var v := 0.0
+		for idx in range(notes.size()):
+			var dt := t - float(idx) * 0.065
+			if dt >= 0.0:
+				v += sin(TAU * notes[idx] * dt) * exp(-dt * 9.5) * 0.34
+		out[i] = clampf(v, -1.0, 1.0)
+	return _make_wav(out)
+
+
+func _bake_wood_break() -> AudioStreamWAV:
+	var n := int(0.22 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var raw := _rng.randf_range(-1.0, 1.0)
+		lp += (raw - lp) * 0.25
+		var thud := sin(TAU * lerpf(160.0, 58.0, t / 0.22) * t) * exp(-t * 18.0)
+		out[i] = clampf((lp * exp(-t * 14.0) * 0.72 + thud * 0.55) * 0.78, -1.0, 1.0)
+	return _make_wav(out)
+
+
+func _bake_shield_clang() -> AudioStreamWAV:
+	var n := int(0.24 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var ring := sin(TAU * 620.0 * t) * 0.45 + sin(TAU * 945.0 * t) * 0.35 + sin(TAU * 1490.0 * t) * 0.25
+		out[i] = clampf(ring * exp(-t * 15.0) * 0.65, -1.0, 1.0)
+	return _make_wav(out)
+
+
+func _bake_magic_cast() -> AudioStreamWAV:
+	var n := int(0.32 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var f := lerpf(320.0, 960.0, clampf(t / 0.28, 0.0, 1.0))
+		var shimmer := sin(TAU * f * t) * 0.45 + sin(TAU * f * 1.5 * t) * 0.22
+		out[i] = clampf(shimmer * exp(-t * 7.5) * 0.62, -1.0, 1.0)
+	return _make_wav(out)
+
+
+func _bake_level_up() -> AudioStreamWAV:
+	var n := int(0.55 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var notes: Array[float] = [440.0, 554.37, 659.25, 880.0]
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var v := 0.0
+		for idx in range(notes.size()):
+			var dt := t - float(idx) * 0.08
+			if dt >= 0.0:
+				v += (sin(TAU * notes[idx] * dt) * 0.50 + sin(TAU * notes[idx] * 2.0 * dt) * 0.16) * exp(-dt * 6.5)
+		out[i] = clampf(v * 0.48, -1.0, 1.0)
+	return _make_wav(out)
+
+
+func _bake_boss_roar() -> AudioStreamWAV:
+	var n := int(0.48 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var f := lerpf(135.0, 62.0, t / 0.48)
+		var growl := sin(TAU * f * t) * 0.55 + sin(TAU * f * 1.48 * t) * 0.30
+		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.14
+		var env := minf(t * 14.0, 1.0) * exp(-t * 4.2)
+		out[i] = clampf((growl + lp * 0.55) * env * 0.72, -1.0, 1.0)
+	return _make_wav(out)
+
+
+func _bake_shop_buy() -> AudioStreamWAV:
+	var n := int(0.24 * SAMPLE_RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var clang := sin(TAU * 880.0 * t) * exp(-t * 18.0) * 0.35
+		var ching := sin(TAU * 1396.9 * maxf(t - 0.07, 0.0)) * (1.0 if t >= 0.07 else 0.0) * exp(-maxf(t - 0.07, 0.0) * 14.0) * 0.42
+		out[i] = clampf(clang + ching, -1.0, 1.0)
+	return _make_wav(out)
