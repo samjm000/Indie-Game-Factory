@@ -132,6 +132,8 @@ You are writing clean Godot 4.7 GDScript for the game Beastborne.
 Rules:
 - Use strict, explicit GDScript 4 types (avoid untyped Variant `:=` inference errors from `.get()` or dictionary/array lookups).
 - Always construct colors with `Color(r, g, b, 1.0)` or `Color("rrggbb")` — NEVER use named Color constants like `Color.BLUE_GRAY`.
+- For CanvasItem drawing, use `draw_colored_polygon(pts, color)`, `draw_rect`, `draw_circle`, `draw_line`, `draw_polyline`, `sin()`, `cos()` — NEVER `draw_polygon(pts, Color)`, `sinf()`, or `LinearGradient`.
+- For checking properties on a Node, use `node.get("is_dead") == true` (NEVER `node.has("is_dead")` or `bool(node.get(...))`).
 - Output ONLY valid, complete GDScript edits for the target file(s). No external dependencies.
 - Follow the exact class/method/signal contract below.
 

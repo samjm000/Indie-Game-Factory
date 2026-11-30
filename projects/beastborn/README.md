@@ -1,62 +1,43 @@
-# Beastborne — Level 1: Escape from the Entrapment Castle
+# Beastborne — 4-Act Dark-Fantasy Action RPG Beat-'Em-Up
 
-> Dark-fantasy retro action vertical slice built in **Godot 4** and **GDScript**. Original procedural placeholders only; zero external or copyrighted assets. See [docs/STORY.md](../../docs/STORY.md) for lore and deferred roadmap.
+**Engine:** Godot 4.7.2 (`1280×720`, GL Compatibility renderer, 100% GDScript)  
+**Project Root:** `projects/beastborn/`
 
-## Overview
-Freed from your prison cell by a drunken master under the Shakan's eternal night, fight or evade **Undead Castle Guards** and swooping **Night Bats**, claim the glowing **Iron Gate Key**, and break out through the fortress **Exit Gate**.
-
-Complete loop: **Start Screen** → **Drunken Master Intro** → **Playable Level 1** → **Win (Escaped!)** or **Lose (0 HP)** → **Instant Restart**.
-
-## Requirements
-- **Godot 4** (verified on Windows with `Godot_v4.7.2-stable_win64_console.exe`)
-- Native Windows PowerShell
+## Launch & Play (Windows PowerShell)
+```powershell
+& 'C:\Users\samjm\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe' --path 'C:\Code\games\projects\beastborn'
+```
 
 ## Controls
+| Action | Keyboard / Mouse |
+| --- | --- |
+| Move (2.5D ground plane) | `WASD` or Arrow Keys |
+| Aim | Movement direction or Mouse cursor |
+| 3-Hit Sword Combo (accelerating lunge) | `Left-Click` or `J` |
+| Power Move (heavy cleave — **shatters enemy shields!**) | `Right-Click` or `U` |
+| Arcane Blade Wave (piercing projectile, costs 1 Magic Orb) | `Q` |
+| Altered Beast Transformation (unlocked in Skill Tree, costs 3 Orbs) | `L` |
+| Jump | `Space` or `K` |
+| Interact (UP/DOWN/LEFT/RIGHT Doors, Chests, Shops, Shrines, NPCs) | `E` |
+| Eat Roasted Apple / Healing Draught | `H` |
+| Open Skill Tree & Beastborne Arts | `T` |
+| Pause Menu (Resume, Skill Tree, Save, Sound ON/OFF, Title) | `ESC` |
 
-| Key | Action | Behavior |
-| --- | --- | --- |
-| `Enter` or `Space` | `confirm` | Advance Start Screen & Intro; restart on Win/Lose screen |
-| `W` `A` `S` `D` or Arrow keys | `move_*` | Belt-scrolling movement across the castle corridor (`Y: 420–620`) |
-| `J` | `attack` | Iron sword strike in facing direction (hits Undead Guards & hovering Night Bats) |
-| `K` | `jump` | Visual vertical jump keeping shadow & depth sorting grounded |
-| `R` | `restart` | Instant restart from the Victory or Defeat screen |
+## 4-Act Campaign Overview (16 Connected Rooms)
+1. **Act I — Escape from the Entrapment Castle:** Prison Hall (`act1_corridor`), Warden's Armory (`UP` door for the Iron Key), Subterranean Dungeon Pit (`DOWN` door for hidden treasure), and Ironjaw's Gate (**Boss 1: Ironjaw Warden**).
+2. **Act II — Oakhaven Moonlit Village & Viaduct Bridge:** Village Square with enterable **Bram's Blacksmith Forge** (6 Weapon Tiers & 5 Armor Tiers with live hero visual upgrades), **The Red Boar Apothecary**, Smuggler's Cellar (`DOWN`), and the Viaduct Bridge (**Boss 2: Warlord Grishnak** & Horned Pig-Brutes).
+3. **Act III — Eternal-Night Forest & Sunken Crypt:** Haunted Woods, **Ancient Moon Shrine** (`UP` — restore HP/Orbs, unlock Beastborne Skills, and recruit **Aldric the Arcanist** as a permanent Wizard Ally!), Sunken Crypt (`DOWN`), and Bone Sanctum (**Boss 3: High Necromancer Malakor**).
+4. **Act IV — The Shakan's Obsidian Citadel:** Citadel Approach, Crimson Blood Gallery (**Boss 4: Blood Knight Vane**), and **The Shakan's Obsidian Throne** (`UP` — **Final Boss: The Shakan**, multi-phase vampire lord with shadow-blink & crimson dagger fan!).
 
-## Launching the Game
-From the repository root (`C:\Code\games`) in PowerShell:
-
+## Automated Tests & Local Gemma 4 12B / Aider Runner
+Run the full verification suite from PowerShell:
 ```powershell
-$godot = 'C:\Users\samjm\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe'
-& $godot --path projects/beastborn
+$g = 'C:\Users\samjm\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe'
+$p = 'C:\Code\games\projects\beastborn'
+& $g --headless --path $p --editor --import
+& $g --path $p --quit-after 300 --script res://tests/test_campaign_e2e.gd
 ```
-
-## Headless Import & Automated Verification
+Dispatch scoped local LLM coding jobs to LM Studio (`http://192.168.1.166:1234/v1`, `google/gemma-4-12b-qat`) via Aider:
 ```powershell
-$godot = 'C:\Users\samjm\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe'
-$project = (Resolve-Path -LiteralPath 'projects/beastborn').Path
-
-# 1. Headless import & smoke launch
-& $godot --headless --path $project --editor --import
-& $godot --headless --path $project --quit-after 2
-
-# 2. Level 1 end-to-end verification (exits 0 on pass, 1 on fail)
-& $godot --headless --path $project --script res://tests/level1-check.gd
+& 'C:\Code\games\tools\Run-GemmaAiderJob.ps1' -JobFile 'docs\gemma_jobs\job-04-equipment-catalog.json'
 ```
-
-To run graphical verification and capture `1280×720` screenshots to `projects/beastborn/reports/`:
-```powershell
-& $godot --path $project --script res://tests/level1-check.gd -- --capture-reports
-```
-
-## Project Layout
-- `project.godot` — Godot 4 configuration (`1280×720`, Compatibility renderer, input map)
-- `scenes/main.tscn` — Entrapment Castle scene (`CastleBackdrop`, Y-sorted `Actors` + `Player`, `HitFeedback`, `Camera2D`, `HUD`)
-- `scenes/enemy.tscn` — Procedural enemy silhouettes (`undead_guard` and flying `bat`)
-- `scripts/level1_data.gd` — Data-driven Level 1 layout, spawns, intro text, and future-scope capability flags
-- `scripts/arena/main.gd` — `TITLE -> INTRO -> PLAYING -> VICTORY/DEFEAT` state machine, interactables, camera follow/shake, instant restart
-- `scripts/castle_backdrop.gd` — Procedural nocturnal castle corridor, prison cell, flickering torches, key alcove, and exit archway
-- `scripts/player.gd` — Escaped warrior movement, jump, sword combat, HP/death, and dormant future Beast Form unlock hook
-- `scripts/enemy.gd` — Undead Guard & Night Bat AI (`IDLE/APPROACH/TELEGRAPH/ATTACK/RECOVER/DEAD`)
-- `scripts/castle_key.gd` & `scripts/exit_gate.gd` — Signal-driven Iron Gate Key pickup and raising portcullis Exit Gate
-- `scripts/hud.gd` — Start screen, Drunken Master intro card, dark-fantasy HUD, toasts, and Win/Lose overlays
-- `scripts/hit_feedback.gd` — World-space hit sparks and floating damage numbers
-- `tests/level1-check.gd` — End-to-end Level 1 acceptance suite (`tests/legacy/` holds archived v0.1 prototype tests)

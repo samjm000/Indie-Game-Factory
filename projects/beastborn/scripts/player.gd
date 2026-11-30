@@ -565,7 +565,7 @@ func _apply_attack_hits() -> void:
 		if not is_target_in_attack_range(enemy):
 			continue
 		if enemy.has_method("take_damage"):
-			var applied: bool = enemy.take_damage(damage, facing * knockback, is_heavy_attack, global_position.x)
+			var applied: bool = enemy.take_damage(damage, facing * knockback, is_heavy_attack)
 			if applied:
 				_hit_targets[target_id] = true
 				attack_hit.emit(enemy, damage)

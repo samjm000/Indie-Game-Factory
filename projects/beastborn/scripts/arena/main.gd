@@ -85,6 +85,7 @@ var _fade_rect: ColorRect = null
 
 func _ready() -> void:
 	stats = PlayerStatsScript.new()
+	stats.add_magic_orbs(1)
 	player.stats = stats
 
 	if not player.died.is_connected(_on_player_died):
@@ -162,42 +163,48 @@ func is_playing() -> bool:
 	return game_state == GameState.PLAYING and not is_any_modal_open()
 
 
+func _modal_is_open(m: CanvasLayer) -> bool:
+	if m == null or not is_instance_valid(m):
+		return false
+	if m.has_method("is_shop_open"):
+		return bool(m.is_shop_open())
+	if m.has_method("is_tree_open"):
+		return bool(m.is_tree_open())
+	if m.has_method("is_dialogue_open"):
+		return bool(m.is_dialogue_open())
+	if m.has_method("is_pause_open"):
+		return bool(m.is_pause_open())
+	return m.get("is_open") == true
+
+
 func is_any_modal_open() -> bool:
-	if shop_ui != null and bool(shop_ui.get("is_open")):
-		return true
-	if skill_tree_ui != null and bool(skill_tree_ui.get("is_open")):
-		return true
-	if dialogue_box != null and bool(dialogue_box.get("is_open")):
-		return true
-	if pause_menu != null and bool(pause_menu.get("is_open")):
-		return true
-	return false
+	return _modal_is_open(shop_ui) or _modal_is_open(skill_tree_ui) or _modal_is_open(dialogue_box) or _modal_is_open(pause_menu)
 
 
 func _is_other_modal_open(except_name: String) -> bool:
-	if except_name != "shop" and shop_ui != null and bool(shop_ui.get("is_open")):
+	if except_name != "shop" and _modal_is_open(shop_ui):
 		return true
-	if except_name != "skill_tree" and skill_tree_ui != null and bool(skill_tree_ui.get("is_open")):
+	if except_name != "skill_tree" and _modal_is_open(skill_tree_ui):
 		return true
-	if except_name != "dialogue" and dialogue_box != null and bool(dialogue_box.get("is_open")):
+	if except_name != "dialogue" and _modal_is_open(dialogue_box):
 		return true
-	if except_name != "pause" and pause_menu != null and bool(pause_menu.get("is_open")):
+	if except_name != "pause" and _modal_is_open(pause_menu):
 		return true
 	return false
 
 
 func _handle_pause_hotkey() -> void:
-	if shop_ui != null and bool(shop_ui.get("is_open")):
+	if _modal_is_open(shop_ui):
 		shop_ui.close_shop()
 		return
-	if skill_tree_ui != null and bool(skill_tree_ui.get("is_open")):
+	if _modal_is_open(skill_tree_ui):
 		skill_tree_ui.close_tree()
 		return
-	if dialogue_box != null and bool(dialogue_box.get("is_open")):
+	if _modal_is_open(dialogue_box):
 		dialogue_box.advance()
 		return
 	if pause_menu != null:
-		if bool(pause_menu.get("is_open")):
+		if _modal_is_open(pause_menu):
 			pause_menu.close()
 		else:
 			var is_muted := bool(sfx.get("muted")) if sfx != null else false
@@ -207,7 +214,7 @@ func _handle_pause_hotkey() -> void:
 func _toggle_skill_tree() -> void:
 	if skill_tree_ui == null:
 		return
-	if bool(skill_tree_ui.get("is_open")):
+	if _modal_is_open(skill_tree_ui):
 		skill_tree_ui.close_tree()
 	else:
 		skill_tree_ui.open_tree(stats)
@@ -254,22 +261,23 @@ func continue_saved_game() -> bool:
 		opened_chests.append(String(c))
 
 	defeated_bosses.clear()
-	for b: Variant in data.get("defeated_bosses", []):
+	for b: Variant in data.get("slain_bosses", []):
 		defeated_bosses.append(String(b))
 
 	ally_recruited = bool(data.get("ally_recruited", false))
 	total_kills = int(data.get("total_kills", 0))
 	_slain_room_spawns.clear()
 
-	var target_room: String = String(data.get("current_room", WorldData.START_ROOM_ID))
+	var target_room: String = String(data.get("room_id", WorldData.START_ROOM_ID))
 	var cfg: Dictionary = WorldData.get_room(target_room)
-	var spawn_x: float = float(data.get("player_x", cfg["default_spawn"].x))
-	var spawn_y: float = float(data.get("player_y", cfg["default_spawn"].y))
+	var pos_arr: Variant = data.get("player_pos", null)
+	var spawn_x: float = float(pos_arr[0]) if (pos_arr is Array and (pos_arr as Array).size() >= 2) else float(cfg["default_spawn"].x)
+	var spawn_y: float = float(pos_arr[1]) if (pos_arr is Array and (pos_arr as Array).size() >= 2) else float(cfg["default_spawn"].y)
 
 	player.reset_for_new_run(Vector2(spawn_x, spawn_y), Rect2(0, 440, float(cfg["width"]), 220))
 	player.stats = stats
 	player.sync_from_stats()
-	var saved_hp: int = int(data.get("health", player.max_health))
+	var saved_hp: int = int(data.get("hp", player.max_health))
 	player.health = clampi(saved_hp, 1, player.max_health)
 	player.health_changed.emit(player.health, player.max_health)
 
@@ -283,13 +291,13 @@ func continue_saved_game() -> bool:
 
 func save_campaign(announce: bool = false) -> bool:
 	var payload: Dictionary = stats.to_save_patch()
-	payload["current_room"] = current_room_id
-	payload["player_x"] = player.position.x
-	payload["player_y"] = player.position.y
-	payload["health"] = player.health
+	payload["room_id"] = current_room_id
+	payload["player_pos"] = [player.position.x, player.position.y]
+	payload["hp"] = player.health
+	payload["max_hp"] = player.max_health
 	payload["keys"] = collected_keys.duplicate()
 	payload["opened_chests"] = opened_chests.duplicate()
-	payload["defeated_bosses"] = defeated_bosses.duplicate()
+	payload["slain_bosses"] = defeated_bosses.duplicate()
 	payload["ally_recruited"] = ally_recruited
 	payload["total_kills"] = total_kills
 	var ok: bool = SaveManagerRef.save_game(payload)
@@ -303,6 +311,7 @@ func restart_run() -> void:
 	_clear_room_objects()
 
 	stats = PlayerStatsScript.new()
+	stats.add_magic_orbs(1)
 	player.stats = stats
 	has_key = false
 	collected_keys.clear()
@@ -408,14 +417,14 @@ func spawn_enemy(variant_name: String, spawn_pos: Vector2, spawn_id: String = ""
 		enemy.died.connect(_on_enemy_died)
 	if enemy.has_signal("telegraph_started"):
 		enemy.telegraph_started.connect(_on_enemy_telegraph_started)
-	if enemy.has_signal("projectile_fired"):
-		enemy.projectile_fired.connect(_on_enemy_projectile_fired)
+	if enemy.has_signal("projectile_requested"):
+		enemy.projectile_requested.connect(_on_enemy_projectile_requested)
 	if enemy.has_signal("summon_requested"):
 		enemy.summon_requested.connect(_on_enemy_summon_requested)
 	if enemy.has_signal("shield_blocked"):
 		enemy.shield_blocked.connect(_on_enemy_shield_blocked)
-	if enemy.has_signal("boss_enraged"):
-		enemy.boss_enraged.connect(_on_boss_enraged)
+	if enemy.has_signal("boss_phase_changed"):
+		enemy.boss_phase_changed.connect(_on_boss_phase_changed)
 	if enemy.has_signal("health_changed"):
 		enemy.health_changed.connect(_on_enemy_health_changed.bind(enemy))
 	actors.add_child(enemy)
@@ -445,6 +454,10 @@ func recruit_wizard_ally(spawn_pos: Vector2 = Vector2.ZERO) -> void:
 	if ally_recruited and ally_node != null and is_instance_valid(ally_node):
 		return
 	ally_recruited = true
+	for npc in room_npcs:
+		if is_instance_valid(npc) and String(npc.get("npc_role")) == "recruit_ally":
+			npc.visible = false
+			npc.set_physics_process(false)
 	_ensure_ally_spawned(spawn_pos if spawn_pos != Vector2.ZERO else player.position + Vector2(-72.0, -10.0))
 	_play_sfx("level_up", 1.0, 1.05)
 	_show_hud_banner("ALDRIC THE ARCANIST HAS JOINED YOUR QUEST!", true)
@@ -573,6 +586,8 @@ func _load_room(room_id: String, spawn_pos: Vector2, announce_room: bool, trigge
 		if role_raw == "blacksmith" or role_raw == "apothecary" or role_raw == "shop":
 			mapped_role = "shop"
 		elif role_raw == "mage_mentor" or role_raw == "recruit_ally":
+			if ally_recruited:
+				continue
 			mapped_role = "recruit_ally"
 		var npc: Node2D = WorldNpcScript.new()
 		npc.name = "Npc_" + String(n["id"])
@@ -787,11 +802,9 @@ func _on_ally_projectile_requested(origin: Vector2, direction: Vector2, damage: 
 	spawn_projectile(origin, direction, "ally_bolt", damage, "player", 500.0, 2.0)
 
 
-func _on_enemy_projectile_fired(origin: Vector2, velocity: Vector2, damage: int, kind: String) -> void:
-	var spd := velocity.length()
-	var dir := velocity.normalized() if spd > 1.0 else Vector2.LEFT
-	_play_sfx("magic_cast" if kind != "arrow" else "sword_swing", 0.86, 1.06, -5.0)
-	spawn_projectile(origin, dir, kind, damage, "enemy", spd, 2.4)
+func _on_enemy_projectile_requested(origin: Vector2, direction: Vector2, proj_kind: String, damage: int, speed: float) -> void:
+	_play_sfx("magic_cast" if proj_kind != "arrow" else "sword_swing", 0.86, 1.06, -5.0)
+	spawn_projectile(origin, direction, proj_kind, damage, "enemy", speed, 2.4)
 
 
 func _on_enemy_summon_requested(enemy_type: String, spawn_pos: Vector2) -> void:
@@ -799,24 +812,26 @@ func _on_enemy_summon_requested(enemy_type: String, spawn_pos: Vector2) -> void:
 	spawn_enemy(enemy_type, spawn_pos, "")
 
 
-func _on_enemy_shield_blocked(_enemy: Node2D) -> void:
+func _on_enemy_shield_blocked(_enemy: Node2D, _hit_pos: Vector2 = Vector2.ZERO) -> void:
 	_play_sfx("shield_clang", 0.94, 1.08)
 	if _locked_feedback_cooldown <= 0.0:
 		_locked_feedback_cooldown = 1.6
 		_show_hud_banner("SHIELD BLOCKED! USE POWER MOVE [RMB / U] TO SHATTER GUARD!", false)
 
 
-func _on_boss_enraged(enemy: Node2D, boss_name: String) -> void:
-	_play_sfx("boss_roar", 0.86, 0.94, 2.0)
-	add_camera_shake(10.0, 0.35)
-	_show_hud_banner(boss_name.to_upper() + " ENRAGES — PHASE II!", false)
-	if hud != null and hud.has_method("update_boss_bar"):
-		hud.update_boss_bar(boss_name, enemy.health, enemy.max_health, true)
+func _on_boss_phase_changed(enemy: Node2D, phase: int) -> void:
+	if phase >= 2:
+		var boss_name := String(enemy.get("display_name"))
+		_play_sfx("boss_roar", 0.86, 0.94, 2.0)
+		add_camera_shake(10.0, 0.35)
+		_show_hud_banner(boss_name.to_upper() + " ENRAGES — PHASE II!", false)
+		if hud != null and hud.has_method("update_boss_bar"):
+			hud.update_boss_bar(boss_name, int(enemy.get("health")), int(enemy.get("max_health")), true)
 
 
 func _on_enemy_health_changed(current_hp: int, max_hp: int, enemy: CharacterBody2D) -> void:
 	if enemy == active_boss and hud != null and hud.has_method("update_boss_bar"):
-		hud.update_boss_bar(enemy.display_name, current_hp, max_hp, enemy.is_enraged)
+		hud.update_boss_bar(enemy.display_name, current_hp, max_hp, int(enemy.get("boss_phase")) >= 2)
 
 
 func _on_projectile_hit_target(target: Node2D, amount: int, _kind: String) -> void:
@@ -973,13 +988,13 @@ func _ensure_modals() -> void:
 
 
 func _close_all_modals() -> void:
-	if shop_ui != null and bool(shop_ui.get("is_open")):
+	if _modal_is_open(shop_ui):
 		shop_ui.close_shop()
-	if skill_tree_ui != null and bool(skill_tree_ui.get("is_open")):
+	if _modal_is_open(skill_tree_ui):
 		skill_tree_ui.close_tree()
-	if dialogue_box != null and bool(dialogue_box.get("is_open")):
+	if _modal_is_open(dialogue_box):
 		dialogue_box.close_dialogue()
-	if pause_menu != null and bool(pause_menu.get("is_open")):
+	if _modal_is_open(pause_menu):
 		pause_menu.close()
 
 

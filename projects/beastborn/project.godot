@@ -67,6 +67,26 @@ interact={
 "events": [Object(InputEventKey,"physical_keycode":69)]
 }
 
+magic_wave={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":81)]
+}
+
+use_apple={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":72)]
+}
+
+skill_tree={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":84)]
+}
+
+pause={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194305)]
+}
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

@@ -451,7 +451,7 @@ func _build_gameplay_hud(parent: Control) -> void:
 
 	var controls_hint := Label.new()
 	controls_hint.name = "ControlsHintLabel"
-	controls_hint.text = "LMB/J: Combo · RMB/U: Power · Q: Magic · Space: Jump · E: Interact · T: Skills · ESC: Pause"
+	controls_hint.text = "LMB: Combo · RMB: Power · Q: Magic · Space: Jump · E: Act · T: Skills"
 	controls_hint.add_theme_font_size_override("font_size", 10)
 	controls_hint.add_theme_color_override("font_color", Color("c8bca8"))
 	status_vbox.add_child(controls_hint)
@@ -464,10 +464,10 @@ func _build_gameplay_hud(parent: Control) -> void:
 	magic_card.name = "MagicOrbsCard"
 	magic_card.anchor_left = 0.5
 	magic_card.anchor_right = 0.5
-	magic_card.offset_left = -102.0
-	magic_card.offset_right = 102.0
-	magic_card.offset_top = 12.0
-	magic_card.offset_bottom = 78.0
+	magic_card.offset_left = -50.0
+	magic_card.offset_right = 154.0
+	magic_card.offset_top = 14.0
+	magic_card.offset_bottom = 80.0
 	magic_card.add_theme_stylebox_override(
 		"panel",
 		_make_card_style(Color(0.08, 0.05, 0.11, 0.86), Color("c99842"), 2, 12, 6, 8)
@@ -561,8 +561,8 @@ func _build_gameplay_hud(parent: Control) -> void:
 	boss_bar_panel.anchor_bottom = 1.0
 	boss_bar_panel.offset_left = -280.0
 	boss_bar_panel.offset_right = 280.0
-	boss_bar_panel.offset_top = -132.0
-	boss_bar_panel.offset_bottom = -82.0
+	boss_bar_panel.offset_top = -152.0
+	boss_bar_panel.offset_bottom = -94.0
 	boss_bar_panel.add_theme_stylebox_override(
 		"panel",
 		_make_card_style(Color(0.09, 0.04, 0.08, 0.92), Color("dca442"), 2, 16, 8, 6)
