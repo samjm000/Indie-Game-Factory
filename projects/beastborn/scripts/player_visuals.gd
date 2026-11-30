@@ -49,6 +49,16 @@ var _is_beast := false
 var _hit_flash := 0.0
 var _invuln := 0.0
 
+# Dynamic equipment tier visuals (updated live from Blacksmith Shop / Save load)
+var _blade_col := STEEL_BASE
+var _blade_shade := STEEL_SHADE
+var _blade_trail := Color(0.58, 0.82, 1.0, 1.0)
+var _weapon_tier := 1
+var _tunic_col := TUNIC_BASE
+var _tunic_shade := TUNIC_SHADE
+var _pauldron_col := Color(0.32, 0.35, 0.44, 1.0)
+var _armor_tier := 1
+
 # Optional per-part Texture2D overrides so illustrator PNGs drop straight in
 # without rewriting animation or combat logic.
 var _part_textures: Dictionary = {}
@@ -92,6 +102,27 @@ func get_part_names() -> PackedStringArray:
 		"cloak", "back_arm", "back_leg", "front_leg",
 		"torso", "head", "front_arm", "sword",
 	])
+
+
+func apply_equipment_visuals(weapon_cfg: Dictionary, armor_cfg: Dictionary) -> void:
+	set_equipment_visuals(weapon_cfg, armor_cfg)
+
+
+func set_equipment_visuals(weapon_cfg: Dictionary, armor_cfg: Dictionary) -> void:
+	if not weapon_cfg.is_empty():
+		_blade_col = weapon_cfg.get("blade_color", STEEL_BASE)
+		_blade_shade = _blade_col.darkened(0.42)
+		_blade_trail = weapon_cfg.get("trail_color", Color(0.58, 0.82, 1.0, 1.0))
+		_weapon_tier = int(weapon_cfg.get("tier", 1))
+	if not armor_cfg.is_empty():
+		_tunic_col = armor_cfg.get("tunic_color", TUNIC_BASE)
+		_tunic_shade = _tunic_col.darkened(0.38)
+		_pauldron_col = armor_cfg.get("pauldron_color", Color(0.32, 0.35, 0.44, 1.0))
+		_armor_tier = int(armor_cfg.get("tier", 1))
+	for k: Variant in _part_nodes.keys():
+		var n: Node2D = _part_nodes[k]
+		if n != null:
+			n.queue_redraw()
 
 
 func trigger_jump() -> void:
@@ -611,7 +642,7 @@ func _draw_torso(c: CanvasItem) -> void:
 		Vector2(-16.0, 4.0),
 		Vector2(-20.0, -18.0),
 	])
-	_draw_ink_poly(c, pts, TUNIC_BASE)
+	_draw_ink_poly(c, pts, _tunic_col)
 
 	# Cel-shaded left torso shadow
 	c.draw_colored_polygon(PackedVector2Array([
@@ -620,24 +651,25 @@ func _draw_torso(c: CanvasItem) -> void:
 		Vector2(-3.0, 2.0),
 		Vector2(-15.0, 2.0),
 		Vector2(-18.0, -18.0),
-	]), TUNIC_SHADE)
+	]), _tunic_shade)
 
-	# Diagonal leather baldric strap across chest
+	# Diagonal leather baldric strap across chest (or plate chestband at Tier 3+)
 	_draw_ink_poly(c, PackedVector2Array([
 		Vector2(-15.0, -36.0),
 		Vector2(-6.0, -36.0),
 		Vector2(15.0, -6.0),
 		Vector2(6.0, -6.0),
-	]), LEATHER_BASE, 1.8)
+	]), _pauldron_col if _armor_tier >= 3 else LEATHER_BASE, 1.8)
 
-	# Armored bronze/iron left shoulder pauldron
+	# Armored left shoulder pauldron (scales up at higher tiers)
+	var p_scale := 1.0 + float(maxi(_armor_tier - 1, 0)) * 0.08
 	_draw_ink_poly(c, PackedVector2Array([
-		Vector2(-22.0, -37.0),
-		Vector2(-5.0, -43.0),
+		Vector2(-22.0 * p_scale, -37.0),
+		Vector2(-5.0, -43.0 * p_scale),
 		Vector2(2.0, -34.0),
 		Vector2(-12.0, -25.0),
-		Vector2(-23.0, -29.0),
-	]), Color(0.32, 0.35, 0.44, 1.0), 2.2)
+		Vector2(-23.0 * p_scale, -29.0),
+	]), _pauldron_col, 2.2)
 
 	# Waist belt + bronze buckle
 	_draw_ink_poly(c, PackedVector2Array([
@@ -730,23 +762,25 @@ func _draw_front_arm(c: CanvasItem) -> void:
 
 
 func _draw_sword(c: CanvasItem) -> void:
-	# Dark-fantasy broadsword with steel bevel, fuller & bronze crossguard
+	# Dynamic dark-fantasy sword scaling up from Shortsword (Tier 1) to Beastborne Greatsword (Tier 6)
+	var len_mul := 1.0 + float(maxi(_weapon_tier - 1, 0)) * 0.08
+	var wid_mul := 1.0 + float(maxi(_weapon_tier - 1, 0)) * 0.07
 	var blade := PackedVector2Array([
-		Vector2(-4.5, -2.0),
-		Vector2(5.5, -2.0),
-		Vector2(7.5, -48.0),
-		Vector2(1.0, -62.0),
-		Vector2(-5.5, -48.0),
+		Vector2(-4.5 * wid_mul, -2.0),
+		Vector2(5.5 * wid_mul, -2.0),
+		Vector2(7.5 * wid_mul, -48.0 * len_mul),
+		Vector2(1.0, -62.0 * len_mul),
+		Vector2(-5.5 * wid_mul, -48.0 * len_mul),
 	])
-	_draw_ink_poly(c, blade, STEEL_BASE, 2.4)
+	_draw_ink_poly(c, blade, _blade_col, 2.4)
 
 	# Shaded back edge & bright front edge highlight
 	c.draw_colored_polygon(PackedVector2Array([
-		Vector2(-4.0, -4.0), Vector2(0.5, -4.0),
-		Vector2(0.8, -58.0), Vector2(-4.5, -47.0),
-	]), STEEL_SHADE)
-	c.draw_line(Vector2(4.2, -5.0), Vector2(5.5, -46.0), STEEL_HI, 2.0, true)
-	c.draw_line(Vector2(0.8, -6.0), Vector2(0.8, -42.0), Color(0.32, 0.38, 0.48, 0.8), 1.6, true)
+		Vector2(-4.0 * wid_mul, -4.0), Vector2(0.5, -4.0),
+		Vector2(0.8, -58.0 * len_mul), Vector2(-4.5 * wid_mul, -47.0 * len_mul),
+	]), _blade_shade)
+	c.draw_line(Vector2(4.2 * wid_mul, -5.0), Vector2(5.5 * wid_mul, -46.0 * len_mul), STEEL_HI, 2.0, true)
+	c.draw_line(Vector2(0.8, -6.0), Vector2(0.8, -42.0 * len_mul), _blade_trail if _weapon_tier >= 4 else Color(0.32, 0.38, 0.48, 0.8), 1.8, true)
 
 	# Ornate crossguard & pommel
 	_draw_ink_poly(c, PackedVector2Array([
@@ -782,7 +816,7 @@ func _draw_slash_layer() -> void:
 	var end_deg := 52.0
 	var r_in := 44.0
 	var r_out := 86.0
-	var outer_col := Color(0.58, 0.82, 1.0, 0.58 * alpha)
+	var outer_col := Color(_blade_trail.r, _blade_trail.g, _blade_trail.b, 0.62 * alpha)
 	var core_col := Color(0.96, 0.98, 1.0, 0.94 * alpha)
 
 	if _slash_is_heavy:

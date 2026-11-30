@@ -11,6 +11,9 @@ signal landed()
 signal footstep()
 signal orbs_changed(current_orbs: int, required_orbs: int)
 signal beast_mode_changed(active: bool, time_remaining: float)
+signal magic_wave_cast(origin: Vector2, direction: Vector2, damage: int)
+signal apple_consumed(heal_amount: int)
+signal breakable_hit(prop: Node2D)
 
 const SPEED := 385.0
 const ACCEL := 2600.0
@@ -89,9 +92,14 @@ const ORBS_REQUIRED := 3
 const BEAST_DURATION := 12.0
 
 var ground_bounds: Rect2
+var walk_map: RefCounted = null
+var stats: RefCounted = null
 var facing := 1.0
 var jump_height := 0.0
 var jump_speed := 0.0
+var height: float:
+	get:
+		return jump_height
 
 var max_health := MAX_HEALTH
 var health := MAX_HEALTH
@@ -206,6 +214,10 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("transform"):
 		try_transform()
+	if Input.is_action_just_pressed("magic_wave"):
+		try_magic_wave()
+	if Input.is_action_just_pressed("use_apple"):
+		try_use_apple()
 
 	# Read attack / power-move inputs (with input buffering for snappy chaining!)
 	if Input.is_action_just_pressed("heavy_attack"):
@@ -381,16 +393,89 @@ func add_orb(count: int = 1) -> void:
 		orbs_changed.emit(orbs, ORBS_REQUIRED)
 
 
+func sync_from_stats() -> void:
+	if stats == null:
+		return
+	var next_max: int = int(stats.get_max_hp())
+	if next_max != max_health:
+		var gain := maxi(next_max - max_health, 0)
+		max_health = next_max
+		health = mini(health + gain, max_health)
+		health_changed.emit(health, max_health)
+	var unlocked: Variant = stats.get("unlocked_skills")
+	if unlocked is Array:
+		beast_form_unlocked = (unlocked as Array).has("beast_awakening")
+	orbs = int(stats.get("magic_orbs"))
+	if rig != null and rig.has_method("set_equipment_visuals"):
+		var eq_cat := load("res://scripts/data/equipment_catalog.gd")
+		if eq_cat != null:
+			var wep: Dictionary = eq_cat.get_weapon(String(stats.get("equipped_weapon")))
+			var arm: Dictionary = eq_cat.get_armor(String(stats.get("equipped_armor")))
+			rig.set_equipment_visuals(wep, arm)
+
+
+func heal(amount: int) -> void:
+	if is_dead or amount <= 0:
+		return
+	health = mini(health + amount, max_health)
+	health_changed.emit(health, max_health)
+
+
+func try_use_apple() -> bool:
+	if is_dead or stats == null or health >= max_health:
+		return false
+	var res: Dictionary = stats.use_consumable("roasted_apple")
+	if res.is_empty():
+		res = stats.use_consumable("healing_draught")
+	var heal_amt: int = int(res.get("heal_amount", 0))
+	if heal_amt <= 0:
+		return false
+	heal(heal_amt)
+	apple_consumed.emit(heal_amt)
+	return true
+
+
+func try_magic_wave() -> bool:
+	if is_dead or stats == null:
+		return false
+	if not bool(stats.spend_magic_orbs(1)):
+		return false
+	orbs = int(stats.get("magic_orbs"))
+	orbs_changed.emit(orbs, ORBS_REQUIRED)
+	var base_dmg := 34 + int(stats.get_weapon_damage_bonus())
+	var unlocked: Variant = stats.get("unlocked_skills")
+	if unlocked is Array and (unlocked as Array).has("arcane_wave"):
+		base_dmg += 14
+	if rig != null and rig.has_method("trigger_swing"):
+		rig.trigger_swing(2, false)
+	magic_wave_cast.emit(global_position + Vector2(facing * 36.0, 0.0), Vector2(facing, 0.0), base_dmg)
+	return true
+
+
 func can_transform() -> bool:
-	return beast_form_unlocked and not is_dead and not is_beast_mode and orbs >= ORBS_REQUIRED
+	if is_dead or is_beast_mode or not beast_form_unlocked:
+		return false
+	if stats != null:
+		return int(stats.get("magic_orbs")) >= ORBS_REQUIRED
+	return orbs >= ORBS_REQUIRED
 
 
 func try_transform() -> bool:
 	if not can_transform():
 		return false
-	orbs = 0
+	if stats != null:
+		if not bool(stats.spend_magic_orbs(ORBS_REQUIRED)):
+			return false
+		orbs = int(stats.get("magic_orbs"))
+	else:
+		orbs = 0
 	is_beast_mode = true
-	beast_timer = BEAST_DURATION
+	var dur := BEAST_DURATION
+	if stats != null:
+		var unlocked: Variant = stats.get("unlocked_skills")
+		if unlocked is Array and (unlocked as Array).has("feral_fury"):
+			dur += 5.0
+	beast_timer = dur
 	orbs_changed.emit(orbs, ORBS_REQUIRED)
 	beast_mode_changed.emit(true, beast_timer)
 	_update_visuals(0.0)
@@ -399,6 +484,8 @@ func try_transform() -> bool:
 
 func get_attack_damage() -> int:
 	var base: int = int(HEAVY_SPEC["damage"]) if is_heavy_attack else int(COMBO_SPECS[combo_step]["damage"])
+	if stats != null:
+		base += int(stats.get_weapon_damage_bonus())
 	if is_beast_mode:
 		return int(round(float(base) * BEAST_DAMAGE_MULTIPLIER))
 	return base
@@ -441,14 +528,18 @@ func take_damage(amount: int, knockback_x: float = 0.0) -> bool:
 	if is_dead or amount <= 0 or invulnerability_timer > 0.0:
 		return false
 
-	health = maxi(health - amount, 0)
+	var mitigated := amount
+	if stats != null and stats.has_method("mitigate_damage"):
+		mitigated = int(stats.mitigate_damage(amount))
+
+	health = maxi(health - mitigated, 0)
 	invulnerability_timer = INVULNERABILITY_DURATION
 	hit_flash_timer = 0.14
 	knockback_velocity = Vector2(knockback_x, 0.0)
 	if rig != null and rig.has_method("trigger_hurt"):
 		rig.trigger_hurt()
 	health_changed.emit(health, max_health)
-	damaged.emit(amount, health, max_health)
+	damaged.emit(mitigated, health, max_health)
 
 	if health <= 0:
 		_die()
@@ -469,15 +560,29 @@ func _apply_attack_hits() -> void:
 		var target_id := enemy.get_instance_id()
 		if _hit_targets.has(target_id):
 			continue
-		if enemy.get("is_dead"):
+		if enemy.get("is_dead") == true:
 			continue
 		if not is_target_in_attack_range(enemy):
 			continue
 		if enemy.has_method("take_damage"):
-			var applied: bool = enemy.take_damage(damage, facing * knockback)
+			var applied: bool = enemy.take_damage(damage, facing * knockback, is_heavy_attack, global_position.x)
 			if applied:
 				_hit_targets[target_id] = true
 				attack_hit.emit(enemy, damage)
+
+	for bnode in get_tree().get_nodes_in_group("breakables"):
+		if not (bnode is Node2D):
+			continue
+		var prop := bnode as Node2D
+		var pid := prop.get_instance_id()
+		if _hit_targets.has(pid) or prop.get("is_broken") == true:
+			continue
+		if not is_target_in_attack_range(prop):
+			continue
+		if prop.has_method("take_damage"):
+			if bool(prop.take_damage(damage, facing * knockback)):
+				_hit_targets[pid] = true
+				breakable_hit.emit(prop)
 
 
 func _finish_attack() -> void:
@@ -540,7 +645,9 @@ func _update_jump(delta: float, allow_jump_input: bool) -> void:
 
 
 func _clamp_to_bounds() -> void:
-	if ground_bounds.size != Vector2.ZERO:
+	if walk_map != null and walk_map.has_method("clamp_point"):
+		position = walk_map.clamp_point(position)
+	elif ground_bounds.size != Vector2.ZERO:
 		position = position.clamp(ground_bounds.position, ground_bounds.end)
 
 

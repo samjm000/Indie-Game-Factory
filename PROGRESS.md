@@ -376,3 +376,9 @@ Blocked. Task 2 could not be verified. See C:\Code\games\projects\beastborn\temp
 - Job 12 (`projects/beastborn/scripts/ui/dialogue_box.gd`): bottom-screen RPG DialogueBox overlay with multi-line advance, verified 6/6 PASS (`DIALOGUE BOX TEST PASSED`).
 - Job 13 (`projects/beastborn/scripts/ui/pause_menu.gd`): Pause Menu (`ESC`) with Resume, Skill Tree `[T]`, Save Game, Sound ON/OFF, Return to Title, verified 6/6 PASS (`PAUSE MENU TEST PASSED`).
 - Upgraded `projects/beastborn/scripts/hud.gd` with top-center 4-orb Magic display, Gold/Level/Apples/Weapon RPG stats, Boss Health Bar with Phase 2 Enrage styling, and real Save/Continue routing; upgraded `projects/beastborn/scripts/sfx_manager.gd` with external `.wav/.ogg` override loader + 9 new RPG procedural cues.
+
+2026-11-30 - Beastborne Expansion — Milestone F (Jobs 10–13 RPG Shop, Skill Tree, Dialogue Box, Pause Menu & Upgraded Concept-Art HUD):
+- Verified `projects/beastborn/scripts/ui/shop_ui.gd` (8/8 PASS, `SHOP UI TEST PASSED`), `projects/beastborn/scripts/ui/skill_tree_ui.gd` (7/7 PASS on Gemma 4 12B Attempt 1, `SKILL TREE UI TEST PASSED`), `projects/beastborn/scripts/ui/dialogue_box.gd` (6/6 PASS, `DIALOGUE BOX TEST PASSED`), and `projects/beastborn/scripts/ui/pause_menu.gd` (6/6 PASS, `PAUSE MENU TEST PASSED`).
+- Upgraded `projects/beastborn/scripts/hud.gd` with concept-art top-center 4 Blue Magic Orbs cluster, RPG Level/Gold/Apple/Weapon status bar, Boss Health Bar with Phase II Enraged styling, and SaveManager-aware Title `Continue` button.
+- Upgraded `projects/beastborn/scripts/player.gd` & `projects/beastborn/scripts/player_visuals.gd` with `PlayerStats` integration, `WalkMap` clamping, live Weapon/Armor visual tier upgrades, `Q` Arcane Blade Wave, `H` Roasted Apple heal, `L` Beast Form skill-unlock, breakable barrel/crate smashing, and Power Move shield-breaking.
+- Verified spotless Godot 4.7.2 `--headless --editor --import` (0 errors).
