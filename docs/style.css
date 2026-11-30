@@ -42,7 +42,7 @@ nav a:hover { color: var(--gold); }
 .studio-hero {
   display: grid;
   place-items: center;
-  padding: clamp(2rem, 5vw, 4rem) 1rem;
+  padding: clamp(1.75rem, 4vw, 3.25rem) 1rem .5rem;
   text-align: center;
 }
 .hero-content { width: min(76rem, 100%); }
@@ -111,18 +111,15 @@ h2 { font-size: clamp(2.8rem, 7vw, 5.3rem); letter-spacing: -.055em; line-height
 .game-banner .banner-duo { position: absolute; right: clamp(.6rem, 6vw, 5rem); bottom: 8%; width: auto; aspect-ratio: 2 / 3; height: 77%; }
 .game-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.35rem; margin-top: 1.25rem; }
 .character-link { color: var(--mint); text-underline-offset: .25em; }
-.studio-hero h1 { margin: 0; }
-.studio-hero h1 img {
-  display: block;
-  width: clamp(15rem, 32vw, 24rem);
-  height: auto;
-  margin-inline: auto;
-  mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent),
-    linear-gradient(transparent, black 7%, black 92%, transparent);
-  mask-composite: intersect;
+.studio-hero h1 {
+  margin: 0 0 .85rem;
+  font-size: clamp(2rem, 5vw, 4rem);
+  line-height: 1.05;
+  letter-spacing: -.04em;
+  text-wrap: balance;
 }
-.studio-intro { font-size: clamp(1.1rem, 2.35vw, 1.75rem); font-weight: 700; margin: 0 0 .75rem; color: var(--cream); }
-.studio-hero .hero-lede { max-width: 32rem; }
+.studio-hero .hero-lede { max-width: 42rem; margin-bottom: 0; text-wrap: pretty; }
+.studio-home .games { padding-top: clamp(1.35rem, 3vw, 2.75rem); }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 1.5rem; }
 .hero-secondary { color: var(--cream); font-weight: 700; text-underline-offset: .25em; }
 .beastborne-banner { min-height: clamp(15rem, 32vw, 24rem); }

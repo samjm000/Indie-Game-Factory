@@ -180,3 +180,7 @@
   .island-opening .tour-heading p { margin: 0; max-width: 37rem; }
   .island-opening .button { justify-self: start; }
 }
+
+.story-scene .stop-copy { margin-top: 0; padding-top: 0; }
+.story-scene .stop-copy h2 { font-size: clamp(1.8rem, 4.5vw, 3.5rem); text-wrap: balance; }
+.story-scene .landmark-art { margin-top: .75rem; }
