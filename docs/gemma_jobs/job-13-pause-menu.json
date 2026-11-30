@@ -1,0 +1,11 @@
+{
+  "id": "job-13-pause-menu",
+  "title": "Create in-game PauseMenu CanvasLayer overlay with Save, Skill Tree, Sound, and Title options",
+  "target_files": [
+    "projects/beastborn/scripts/ui/pause_menu.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_pause_menu.gd",
+  "pass_marker": "PAUSE MENU TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/ui/pause_menu.gd` as a Godot 4.7 GDScript `CanvasLayer`:\n\n- `extends CanvasLayer`\n- Signals:\n  - `signal resume_requested()`\n  - `signal skill_tree_requested()`\n  - `signal save_requested()`\n  - `signal sound_toggled(muted: bool)`\n  - `signal title_requested()`\n\nState:\n- `var _is_open: bool = false`\n- `var _is_muted: bool = false`\n- `var _sound_btn: Button = null`\n- `var _status_label: Label = null`\n\nIn `_ready() -> void`:\n- Set `layer = 28` and `visible = false`.\n- Build a centered dark-fantasy modal on `1280x720` with title `PAUSED`, `_status_label`, and 5 styled buttons:\n  1. `Resume Game` -> calls `close_pause()` and emits `resume_requested.emit()`\n  2. `Skill Tree [T]` -> calls `close_pause()` and emits `skill_tree_requested.emit()`\n  3. `Save Game` -> emits `save_requested.emit()`\n  4. `Sound: ON` (`_sound_btn`) -> toggles `_is_muted`, updates button text, emits `sound_toggled.emit(_is_muted)`\n  5. `Return to Title` -> calls `close_pause()` and emits `title_requested.emit()`\n\nPublic API:\n- `func open_pause(is_muted: bool = false, status_msg: String = \"\") -> void`: sets `_is_open = true`, `visible = true`, `_is_muted = is_muted`, updates `_sound_btn.text`, sets `_status_label.text = status_msg`.\n- `func close_pause() -> void`: sets `_is_open = false`, `visible = false`.\n- `func is_pause_open() -> bool`: returns `_is_open`.\n- `func set_status_message(msg: String) -> void`: updates `_status_label.text = msg`.\n- `func trigger_save() -> void`: emits `save_requested.emit()`.\n- `func toggle_sound() -> void`: toggles `_is_muted`, updates `_sound_btn.text`, emits `sound_toggled.emit(_is_muted)`.\n\nKeep code clean, concise (~115 lines), and strictly typed for Godot 4.7."
+}

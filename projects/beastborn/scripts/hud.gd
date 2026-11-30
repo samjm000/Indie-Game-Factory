@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 const LevelData := preload("res://scripts/level1_data.gd")
+const SaveManagerRef := preload("res://scripts/data/save_manager.gd")
+const EquipmentCatalogRef := preload("res://scripts/data/equipment_catalog.gd")
 
 const TITLE_ART_PATH := "res://assets/art/title_bg.jpg"
 const PORTRAIT_ART_PATH := "res://assets/art/warrior_portrait.jpg"
@@ -50,13 +52,23 @@ var intro_prompt_label: Label
 var gameplay_hud: Control
 var health_label: Label
 var power_status_label: Label
+var rpg_stats_label: Label
 var hp_bg: PanelContainer
 var health_fill: ColorRect
+var magic_orb_panels: Array[PanelContainer] = []
+var magic_hint_label: Label
+var boss_bar_panel: PanelContainer
+var boss_name_label: Label
+var boss_hp_bg: PanelContainer
+var boss_hp_fill: ColorRect
 var location_label: Label
 var key_status_label: Label
 var foes_label: Label
 var toast_panel: PanelContainer
 var toast_label: Label
+
+var _orb_style_filled: StyleBoxFlat
+var _orb_style_empty: StyleBoxFlat
 
 var end_overlay: ColorRect
 var end_title_label: Label
@@ -181,14 +193,14 @@ func _on_game_state_changed(new_state: int) -> void:
 			toast_panel.visible = false
 
 	if new_state == GameState.VICTORY:
-		end_title_label.text = "ESCAPED THE CASTLE!"
+		end_title_label.text = "THE SHAKAN IS VANQUISHED!"
 		end_title_label.add_theme_color_override("font_color", Color("ffd166"))
-		end_subtitle_label.text = "You broke free into the eternal night.  Foes slain: %d / %d" % [_kills, _total_enemies]
+		end_subtitle_label.text = "The Eternal Night breaks across the realm.  Foes slain: %d" % _kills
 		end_prompt_label.text = "Press R or ENTER to Play Again"
 	elif new_state == GameState.DEFEAT:
 		end_title_label.text = "FALLEN IN THE DARK"
 		end_title_label.add_theme_color_override("font_color", Color("ef5350"))
-		end_subtitle_label.text = "The Shakan's guards claimed you in the castle halls."
+		end_subtitle_label.text = "The forces of The Shakan claimed you. Rise again, Beastborne."
 		end_prompt_label.text = "Press R or ENTER to Try Again"
 
 
@@ -232,6 +244,57 @@ func _show_toast(message: String, panel_style: StyleBoxFlat) -> void:
 	toast_panel.add_theme_stylebox_override("panel", panel_style)
 	_toast_timer = TOAST_DURATION
 	toast_panel.visible = true
+
+
+func show_banner(message: String, is_gold: bool = true) -> void:
+	_show_toast(message, _toast_style_key if is_gold else _toast_style_locked)
+
+
+func update_rpg_stats(stats: RefCounted) -> void:
+	if stats == null:
+		return
+	var lv: int = int(stats.get("level"))
+	var g: int = int(stats.get("gold"))
+	var sp: int = int(stats.get("skill_points"))
+	var apples: int = int(stats.get_consumable_count("roasted_apple")) if stats.has_method("get_consumable_count") else 0
+	var orbs: int = int(stats.get("magic_orbs"))
+	var max_orbs: int = int(stats.get("max_magic_orbs"))
+	var wep_id: String = String(stats.get("equipped_weapon"))
+	var wep: Dictionary = EquipmentCatalogRef.get_weapon(wep_id)
+	var wep_name: String = String(wep.get("name", "Sword"))
+	var sp_tag := "  [+%d SP!]" % sp if sp > 0 else ""
+
+	if rpg_stats_label != null:
+		rpg_stats_label.text = "LV %d%s  ·  GOLD %d  ·  APPLES %d [H]  ·  %s" % [lv, sp_tag, g, apples, wep_name]
+
+	for i in range(magic_orb_panels.size()):
+		var p: PanelContainer = magic_orb_panels[i]
+		p.visible = (i < max_orbs)
+		p.add_theme_stylebox_override("panel", _orb_style_filled if i < orbs else _orb_style_empty)
+
+	if magic_hint_label != null:
+		var has_beast := false
+		var unlocked: Variant = stats.get("unlocked_skills")
+		if unlocked is Array:
+			has_beast = (unlocked as Array).has("beast_awakening")
+		magic_hint_label.text = "[Q] Wave (1) · [L] Beast (3)" if has_beast else "[Q] Arcane Wave (1 Orb)"
+
+
+func update_boss_bar(boss_name: String, current_hp: int, max_hp: int, is_enraged: bool = false) -> void:
+	if boss_bar_panel == null or boss_hp_fill == null or boss_name_label == null:
+		return
+	boss_bar_panel.visible = true
+	boss_name_label.text = (boss_name.to_upper() + "  —  PHASE II ENRAGED!") if is_enraged else boss_name.to_upper()
+	boss_name_label.add_theme_color_override("font_color", Color("ff6b81") if is_enraged else Color("ffd166"))
+	var ratio := clampf(float(current_hp) / maxf(float(max_hp), 1.0), 0.0, 1.0)
+	var bar_w: float = maxf(boss_hp_bg.size.x - 4.0, 520.0) if boss_hp_bg != null else 520.0
+	boss_hp_fill.size.x = bar_w * ratio
+	boss_hp_fill.color = Color("d91e5b") if is_enraged else Color("c92424")
+
+
+func hide_boss_bar() -> void:
+	if boss_bar_panel != null:
+		boss_bar_panel.visible = false
 
 
 func _load_texture(res_path: String) -> Texture2D:
@@ -379,12 +442,70 @@ func _build_gameplay_hud(parent: Control) -> void:
 	health_fill.color = Color("c92424")
 	hp_holder.add_child(health_fill)
 
+	rpg_stats_label = Label.new()
+	rpg_stats_label.name = "RpgStatsLabel"
+	rpg_stats_label.text = "LV 1  ·  GOLD 0  ·  APPLES 1 [H]  ·  Iron Shortsword"
+	rpg_stats_label.add_theme_font_size_override("font_size", 12)
+	rpg_stats_label.add_theme_color_override("font_color", Color("f7d788"))
+	status_vbox.add_child(rpg_stats_label)
+
 	var controls_hint := Label.new()
 	controls_hint.name = "ControlsHintLabel"
-	controls_hint.text = "WASD: Move  ·  LMB/J: Combo  ·  RMB/U: Power  ·  Space: Jump  ·  E: Door"
-	controls_hint.add_theme_font_size_override("font_size", 11)
+	controls_hint.text = "LMB/J: Combo · RMB/U: Power · Q: Magic · Space: Jump · E: Interact · T: Skills · ESC: Pause"
+	controls_hint.add_theme_font_size_override("font_size", 10)
 	controls_hint.add_theme_color_override("font_color", Color("c8bca8"))
 	status_vbox.add_child(controls_hint)
+
+	# Top-center: Concept-Art MAGIC ORBS Display (4 glowing azure orbs)
+	_orb_style_filled = _make_card_style(Color("3ec8ff"), Color("e0f8ff"), 2, 0, 0, 12)
+	_orb_style_empty = _make_card_style(Color(0.10, 0.08, 0.16, 0.90), Color("584c6e"), 2, 0, 0, 12)
+
+	var magic_card := PanelContainer.new()
+	magic_card.name = "MagicOrbsCard"
+	magic_card.anchor_left = 0.5
+	magic_card.anchor_right = 0.5
+	magic_card.offset_left = -102.0
+	magic_card.offset_right = 102.0
+	magic_card.offset_top = 12.0
+	magic_card.offset_bottom = 78.0
+	magic_card.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.08, 0.05, 0.11, 0.86), Color("c99842"), 2, 12, 6, 8)
+	)
+	gameplay_hud.add_child(magic_card)
+
+	var magic_vbox := VBoxContainer.new()
+	magic_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	magic_vbox.add_theme_constant_override("separation", 4)
+	magic_card.add_child(magic_vbox)
+
+	var magic_title := Label.new()
+	magic_title.text = "MAGIC"
+	magic_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	magic_title.add_theme_font_size_override("font_size", 12)
+	magic_title.add_theme_color_override("font_color", Color("e6f4ff"))
+	magic_vbox.add_child(magic_title)
+
+	var orbs_row := HBoxContainer.new()
+	orbs_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	orbs_row.add_theme_constant_override("separation", 8)
+	magic_vbox.add_child(orbs_row)
+
+	magic_orb_panels.clear()
+	for idx in range(4):
+		var orb := PanelContainer.new()
+		orb.name = "MagicOrb%d" % idx
+		orb.custom_minimum_size = Vector2(22.0, 22.0)
+		orb.add_theme_stylebox_override("panel", _orb_style_filled if idx < 2 else _orb_style_empty)
+		orbs_row.add_child(orb)
+		magic_orb_panels.append(orb)
+
+	magic_hint_label = Label.new()
+	magic_hint_label.text = "[Q] Arcane Wave (1 Orb)"
+	magic_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	magic_hint_label.add_theme_font_size_override("font_size", 10)
+	magic_hint_label.add_theme_color_override("font_color", Color("9cd6f8"))
+	magic_vbox.add_child(magic_hint_label)
 
 	# Top-right: Ornate Gold-Etched Room & Objective Card
 	var objective_card := PanelContainer.new()
@@ -429,6 +550,50 @@ func _build_gameplay_hud(parent: Control) -> void:
 	foes_label.add_theme_font_size_override("font_size", 12)
 	foes_label.add_theme_color_override("font_color", Color("b0a6bc"))
 	obj_vbox.add_child(foes_label)
+
+	# Bottom-center Boss Health Bar Panel
+	boss_bar_panel = PanelContainer.new()
+	boss_bar_panel.name = "BossBarPanel"
+	boss_bar_panel.visible = false
+	boss_bar_panel.anchor_left = 0.5
+	boss_bar_panel.anchor_right = 0.5
+	boss_bar_panel.anchor_top = 1.0
+	boss_bar_panel.anchor_bottom = 1.0
+	boss_bar_panel.offset_left = -280.0
+	boss_bar_panel.offset_right = 280.0
+	boss_bar_panel.offset_top = -132.0
+	boss_bar_panel.offset_bottom = -82.0
+	boss_bar_panel.add_theme_stylebox_override(
+		"panel",
+		_make_card_style(Color(0.09, 0.04, 0.08, 0.92), Color("dca442"), 2, 16, 8, 6)
+	)
+	gameplay_hud.add_child(boss_bar_panel)
+
+	var boss_vbox := VBoxContainer.new()
+	boss_vbox.add_theme_constant_override("separation", 4)
+	boss_bar_panel.add_child(boss_vbox)
+
+	boss_name_label = Label.new()
+	boss_name_label.name = "BossNameLabel"
+	boss_name_label.text = "BOSS"
+	boss_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_name_label.add_theme_font_size_override("font_size", 14)
+	boss_name_label.add_theme_color_override("font_color", Color("ffd166"))
+	boss_vbox.add_child(boss_name_label)
+
+	boss_hp_bg = PanelContainer.new()
+	boss_hp_bg.custom_minimum_size = Vector2(524.0, 18.0)
+	boss_hp_bg.add_theme_stylebox_override("panel", _make_card_style(Color("1a0e14"), Color("d9a441"), 2, 0, 0, 3))
+	boss_vbox.add_child(boss_hp_bg)
+
+	var boss_holder := Control.new()
+	boss_holder.custom_minimum_size = Vector2(520.0, 14.0)
+	boss_hp_bg.add_child(boss_holder)
+
+	boss_hp_fill = ColorRect.new()
+	boss_hp_fill.size = Vector2(520.0, 14.0)
+	boss_hp_fill.color = Color("c92424")
+	boss_holder.add_child(boss_hp_fill)
 
 	# Bottom-center Toast Banner
 	toast_panel = PanelContainer.new()
@@ -658,11 +823,12 @@ func _select_title_index(index: int, play_tick: bool) -> void:
 		var is_sel := (i == title_selected_index)
 		btn.add_theme_stylebox_override("normal", _btn_style_active if is_sel else _btn_style_idle)
 
+	var has_save := SaveManagerRef.has_save()
 	var descs: Array[String] = [
-		"NEW GAME  ·  Begin Level 1: Escape from the Entrapment Castle",
-		"CONTINUE  ·  Jump straight into the castle corridor (skip intro)",
-		"OPTIONS  ·  Audio toggle & keyboard/mouse controls",
-		"QUIT  ·  Leave the Entrapment Castle",
+		"NEW GAME  ·  Begin the 4-Act Campaign: Escape the Entrapment Castle",
+		("CONTINUE  ·  Resume your saved Beastborne campaign" if has_save else "CONTINUE  ·  Jump straight into Act I (no save file yet)"),
+		"OPTIONS  ·  Audio toggle & full keyboard/mouse controls",
+		"QUIT  ·  Leave Beastborne",
 	]
 	if title_desc_label != null:
 		title_desc_label.text = descs[title_selected_index]
@@ -689,7 +855,9 @@ func _on_new_game_pressed() -> void:
 
 
 func _on_continue_pressed() -> void:
-	if _arena != null and _arena.has_method("begin_level"):
+	if _arena != null and _arena.has_method("continue_saved_game") and SaveManagerRef.has_save():
+		_arena.continue_saved_game()
+	elif _arena != null and _arena.has_method("begin_level"):
 		_arena.begin_level()
 
 
