@@ -1,0 +1,11 @@
+{
+  "id": "job-17-dialogue-box",
+  "title": "Create bottom-screen RPG DialogueBox for story moments, bosses, and NPCs",
+  "target_files": [
+    "projects/beastborn/scripts/ui/dialogue_box.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_rpg_ui.gd",
+  "pass_marker": "RPG UI TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/ui/dialogue_box.gd` as a standalone Godot 4.7 CanvasLayer UI:\n\n- `extends CanvasLayer`\n- `signal dialogue_finished()`\n- Member vars: `var _lines: Array[Dictionary] = []`, `var _index: int = 0`, `var _is_open: bool = false`, `var _speaker_lbl: Label = null`, `var _body_lbl: Label = null`, `var _hint_lbl: Label = null`.\n- `_ready()`: set `layer = 22`, `visible = false`, build a wide bottom-anchored dark-fantasy parchment/obsidian panel (`960x165` centered near bottom of 1280x720 screen with antique-gold 2px border) containing `_speaker_lbl` (warm gold bold text), `_body_lbl` (wrapped ivory text), and bottom-right `_hint_lbl` (`\"[E / SPACE / CLICK] Continue\"`) plus an invisible full-panel click button that calls `advance()`. Use `Color(r, g, b, a)` only.\n- `func is_open() -> bool`: return `_is_open`.\n- `func show_lines(lines: Array[Dictionary]) -> void`: if `lines.is_empty()`: emit `dialogue_finished.emit()`, return. Set `_lines = lines`, `_index = 0`, `_is_open = true`, `visible = true`, call `_render_current()`.\n- `func advance() -> void`: if not `_is_open`: return. `_index += 1`. If `_index >= _lines.size()`: `_is_open = false`, `visible = false`, emit `dialogue_finished.emit()`. Else call `_render_current()`.\n- `_render_current()`: reads `var entry: Dictionary = _lines[_index]`, sets `_speaker_lbl.text = String(entry.get(\"speaker\", \"Narrator\"))` and `_body_lbl.text = String(entry.get(\"text\", \"\"))`.\n- `_unhandled_input(event: InputEvent)`: if `_is_open` and (`event.is_action_pressed(\"interact\")` or `event.is_action_pressed(\"ui_accept\")` or `event.is_action_pressed(\"jump\")`): call `advance()`, `get_viewport().set_input_as_handled()`."
+}

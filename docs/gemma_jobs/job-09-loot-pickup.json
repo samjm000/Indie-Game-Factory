@@ -1,0 +1,11 @@
+{
+  "id": "job-09-loot-pickup",
+  "title": "Create bouncy LootPickup for Gold Coins, Health Apples, Magic Orbs, and Keys",
+  "target_files": [
+    "projects/beastborn/scripts/world/loot_pickup.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_world_interactables.gd",
+  "pass_marker": "WORLD INTERACTABLES TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/world/loot_pickup.gd` as a standalone Godot 4.7 GDScript Node2D:\n\n- `extends Node2D`\n- `signal collected(loot_type: String, amount: int, item_id: String)`\n- `const PICKUP_RADIUS_X: float = 52.0`\n- `const PICKUP_RADIUS_Y: float = 44.0`\n- Member vars:\n  - `var loot_type: String = \"gold\"` (`\"gold\"`, `\"apple\"`, `\"magic_orb\"`, or `\"key\"`)\n  - `var amount: int = 15`\n  - `var item_id: String = \"\"`\n  - `var is_collected: bool = false`\n  - `var _player: Node2D = null`\n  - `var _arena: Node2D = null`\n  - `var _time: float = 0.0`\n  - `var _bounce_h: float = 28.0`\n  - `var _bounce_v: float = 160.0`\n- `func setup(arena: Node2D, player: Node2D, pos: Vector2, p_type: String, p_amount: int = 15, p_item_id: String = \"\") -> void`: assigns all fields, sets `is_collected = false`, `visible = true`, `_bounce_h = 24.0`, `_bounce_v = 140.0`, `queue_redraw()`.\n- `_physics_process(delta: float)`: if `is_collected` or `not visible` return. Advance `_time += delta`. Simulate quick bounce gravity (`_bounce_v -= 560.0 * delta; _bounce_h = maxf(_bounce_h + _bounce_v * delta, 0.0); if _bounce_h == 0.0 and _bounce_v < 0.0: _bounce_v = -_bounce_v * 0.35 if absf(_bounce_v) > 40.0 else 0.0`). Call `queue_redraw()`. If `_arena != null and _arena.has_method(\"is_playing\") and not _arena.is_playing()`: return. If `_player != null and is_instance_valid(_player) and not bool(_player.get(\"is_dead\"))`: if `absf(_player.global_position.x - global_position.x) <= PICKUP_RADIUS_X and absf(_player.global_position.y - global_position.y) <= PICKUP_RADIUS_Y`: set `is_collected = true`, `visible = false`, emit `collected.emit(loot_type, amount, item_id)`.\n- `_draw()`: draw ground shadow and distinct crisp dark-ink-outlined icon for `gold` (gleaming gold coin stack), `apple` (glossy red apple with green leaf), `magic_orb` (glowing blue arcane sphere), and `key` (golden castle key). Use `Color(r, g, b, a)` only."
+}

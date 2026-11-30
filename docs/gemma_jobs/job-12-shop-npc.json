@@ -1,0 +1,11 @@
+{
+  "id": "job-12-shop-npc",
+  "title": "Create interactive ShopNPC for Blacksmith, Alchemist, and Recruitable Mage Ally",
+  "target_files": [
+    "projects/beastborn/scripts/world/shop_npc.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_npcs_and_shrines.gd",
+  "pass_marker": "NPCS AND SHRINES TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/world/shop_npc.gd` as a standalone Godot 4.7 GDScript Node2D:\n\n- `extends Node2D`\n- `signal interacted(npc_id: String, npc_role: String, display_name: String)`\n- `const INTERACT_RANGE_X: float = 104.0`\n- `const INTERACT_RANGE_Y: float = 80.0`\n- Member vars:\n  - `var npc_id: String = \"blacksmith\"`\n  - `var npc_role: String = \"blacksmith\"` (`\"blacksmith\"`, `\"alchemist\"`, `\"mage_mentor\"`, `\"drunken_master\"`)\n  - `var display_name: String = \"Bram the Blacksmith\"`\n  - `var prompt_text: String = \"Shop Weapons & Armor\"`\n  - `var is_player_near: bool = false`\n  - `var _player: Node2D = null`\n  - `var _arena: Node2D = null`\n  - `var _time: float = 0.0`\n- `func setup(arena: Node2D, player: Node2D, pos: Vector2, p_id: String, p_role: String, p_name: String, p_prompt: String = \"Talk\") -> void`: assigns all fields, sets `global_position = pos`, `is_player_near = false`, `queue_redraw()`.\n- `func trigger_interact() -> void`: emits `interacted.emit(npc_id, npc_role, display_name)`.\n- `_process(delta: float)`: advances `_time += delta`. Checks proximity to `_player` within `INTERACT_RANGE_X` / `INTERACT_RANGE_Y` (ignoring dead player). If `is_player_near` and (`_arena == null` or not `_arena.has_method(\"is_playing\")` or `_arena.is_playing()`) and `Input.is_action_just_pressed(\"interact\")`: calls `trigger_interact()`. Calls `queue_redraw()`.\n- `_draw()`: draws a bold-ink-outlined dark-fantasy articulated NPC silhouette (with idle breathing bob using `sin(_time * 2.5)`): for `blacksmith`, muscular smith with leather apron + forge hammer + anvil beside him; for `alchemist`, cloaked apothecary with glowing green/red potion vials; for `mage_mentor`, hooded royal-blue wizard with glowing cyan staff; for `drunken_master`, tattered robe mentor with gourd flask. Draws name plate and `[E] <prompt_text>` pill when `is_player_near`. Use `Color(r, g, b, a)` only."
+}

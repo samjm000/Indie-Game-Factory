@@ -1,0 +1,11 @@
+{
+  "id": "job-08-destructible-prop",
+  "title": "Create breakable wooden barrels and crates with loot drop signals",
+  "target_files": [
+    "projects/beastborn/scripts/world/destructible_prop.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_world_interactables.gd",
+  "pass_marker": "WORLD INTERACTABLES TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/world/destructible_prop.gd` as a standalone Godot 4.7 GDScript Node2D:\n\n- `extends Node2D`\n- `signal destroyed(prop: Node2D, world_pos: Vector2, loot_type: String, loot_amount: int)`\n- Member vars:\n  - `var prop_style: String = \"barrel\"` (`\"barrel\"` or `\"crate\"`)\n  - `var max_health: int = 20`\n  - `var health: int = 20`\n  - `var is_dead: bool = false`\n  - `var loot_type: String = \"gold\"` (`\"gold\"`, `\"apple\"`, or `\"magic_orb\"`)\n  - `var loot_amount: int = 15`\n  - `var _hit_wobble: float = 0.0`\n- `_ready()`: calls `add_to_group(\"enemies\")` (so player sword swings hit it automatically!) and `add_to_group(\"destructibles\")`.\n- `func setup(pos: Vector2, style: String = \"barrel\", drop_type: String = \"gold\", drop_amount: int = 15) -> void`: sets position, prop_style, loot_type, loot_amount, resets health=max_health, is_dead=false, visible=true, calls `queue_redraw()`.\n- `func take_damage(amount: int, _knockback_x: float = 0.0) -> bool`: if `is_dead` or `amount <= 0` return `false`. Subtract `amount`, set `_hit_wobble = 0.18`. If `health <= 0`, set `is_dead = true`, `visible = false`, `remove_from_group(\"enemies\")`, emit `destroyed.emit(self, global_position, loot_type, loot_amount)`. Call `queue_redraw()`, return `true`.\n- `_process(delta: float)`: decays `_hit_wobble` toward 0 and calls `queue_redraw()` while > 0.\n- `_draw()`: draws a bold dark-ink-outlined wooden barrel (or wooden crate) with planks, iron hoops, subtle shadow ellipse at y=0, and slight horizontal shake when `_hit_wobble > 0`. Use `Color(r, g, b, a)` only."
+}

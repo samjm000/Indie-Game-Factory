@@ -1,0 +1,11 @@
+{
+  "id": "job-10-treasure-chest",
+  "title": "Create interactive TreasureChest for gold, equipment, and key rewards",
+  "target_files": [
+    "projects/beastborn/scripts/world/treasure_chest.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_npcs_and_shrines.gd",
+  "pass_marker": "NPCS AND SHRINES TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/world/treasure_chest.gd` as a standalone Godot 4.7 GDScript Node2D:\n\n- `extends Node2D`\n- `signal opened(chest_id: String, reward_type: String, reward_value: String, reward_amount: int)`\n- `const INTERACT_RANGE_X: float = 84.0`\n- `const INTERACT_RANGE_Y: float = 68.0`\n- Member vars:\n  - `var chest_id: String = \"chest_1\"`\n  - `var reward_type: String = \"gold\"` (`\"gold\"`, `\"weapon\"`, `\"armor\"`, `\"key\"`, `\"apple\"`)\n  - `var reward_value: String = \"\"` (item id if weapon/armor/key)\n  - `var reward_amount: int = 50`\n  - `var is_opened: bool = false`\n  - `var is_player_near: bool = false`\n  - `var _player: Node2D = null`\n  - `var _arena: Node2D = null`\n  - `var _time: float = 0.0`\n- `func setup(arena: Node2D, player: Node2D, pos: Vector2, p_id: String, p_type: String, p_value: String = \"\", p_amount: int = 50, already_opened: bool = false) -> void`: assigns all fields, sets `global_position = pos`, `is_opened = already_opened`, `is_player_near = false`, `queue_redraw()`.\n- `func try_open() -> bool`: if `is_opened`, return `false`. Sets `is_opened = true`, emits `opened.emit(chest_id, reward_type, reward_value, reward_amount)`, calls `queue_redraw()`, returns `true`.\n- `_process(delta: float)`: advances `_time += delta`. Checks proximity to `_player` (valid, not `is_dead`, `absf(dx) <= INTERACT_RANGE_X`, `absf(dy) <= INTERACT_RANGE_Y`) and updates `is_player_near`. If `is_player_near` and not `is_opened` and `_arena` is either null or playing and `Input.is_action_just_pressed(\"interact\")`: calls `try_open()`. Calls `queue_redraw()`.\n- `_draw()`: draws ground shadow, dark-ink-outlined banded wooden/iron treasure chest with gold clasp (closed with subtle golden shimmer, or open lid showing dark interior), and floating `[E] Open Chest` prompt pill when `is_player_near` and not `is_opened`. Use `Color(r, g, b, a)` only."
+}

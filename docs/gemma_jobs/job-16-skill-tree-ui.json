@@ -1,0 +1,14 @@
+{
+  "id": "job-16-skill-tree-ui",
+  "title": "Create SkillTreeUI modal for unlocking Warrior, Beastborne, and Arcane skills",
+  "target_files": [
+    "projects/beastborn/scripts/ui/skill_tree_ui.gd"
+  ],
+  "readonly_files": [
+    "projects/beastborn/scripts/data/skill_tree_data.gd",
+    "projects/beastborn/scripts/data/player_stats.gd"
+  ],
+  "test_script": "res://tests/test_rpg_ui.gd",
+  "pass_marker": "RPG UI TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/ui/skill_tree_ui.gd` as a standalone Godot 4.7 CanvasLayer UI:\n\n- `extends CanvasLayer`\n- `signal skill_unlocked(skill_id: String)`\n- `signal closed()`\n- `const Skills := preload(\"res://scripts/data/skill_tree_data.gd\")`\n- Member vars: `var _stats: RefCounted = null`, `var _is_open: bool = false`, `var _sp_lbl: Label = null`, `var _list_box: VBoxContainer = null`, `var _status_lbl: Label = null`.\n- `_ready()`: set `layer = 21`, `visible = false`, build a dark-fantasy centered modal (`820x520`, dark obsidian StyleBoxFlat with silver-cyan 2px border) showing title `\"BEASTBORNE SKILL TREE\"`, available Skill Points label, Close `[ESC]` button, scrollable VBox of all skills from `Skills.get_all_skills()` showing branch tag, name, description, prerequisite (if any), and an Unlock button (disabled if already unlocked or not `Skills.can_unlock(...)`), plus a bottom status line. Use `Color(r, g, b, a)` only.\n- `func is_open() -> bool`: return `_is_open`.\n- `func open_tree(stats: RefCounted) -> void`: assigns `_stats = stats`, `_is_open = true`, `visible = true`, calls `_refresh()`.\n- `func close_tree() -> void`: if not `_is_open`: return. `_is_open = false`, `visible = false`, emits `closed.emit()`.\n- `func try_unlock(skill_id: String) -> bool`: if `_stats == null`: return `false`. Check `Skills.can_unlock(skill_id, _stats.unlocked_skills, _stats.skill_points)`. If false, set `_status_lbl.text = \"Skill locked or insufficient Skill Points.\"`, return `false`. Call `if _stats.unlock_skill(skill_id):`, emit `skill_unlocked.emit(skill_id)`, call `_refresh()`, set `_status_lbl.text = \"Unlocked!\"`, return `true`. Otherwise return `false`.\n- `_unhandled_input(event: InputEvent)`: if `_is_open` and `event.is_action_pressed(\"ui_cancel\")`: call `close_tree()`, `get_viewport().set_input_as_handled()`."
+}

@@ -1,0 +1,11 @@
+{
+  "id": "job-11-shrine-checkpoint",
+  "title": "Create interactive ShrineCheckpoint (Campfire / Moon Shrine) for heal, save, and skill tree",
+  "target_files": [
+    "projects/beastborn/scripts/world/shrine_checkpoint.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_npcs_and_shrines.gd",
+  "pass_marker": "NPCS AND SHRINES TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/world/shrine_checkpoint.gd` as a standalone Godot 4.7 GDScript Node2D:\n\n- `extends Node2D`\n- `signal activated(shrine_id: String, shrine_kind: String)`\n- `const INTERACT_RANGE_X: float = 96.0`\n- `const INTERACT_RANGE_Y: float = 76.0`\n- Member vars:\n  - `var shrine_id: String = \"shrine_1\"`\n  - `var shrine_kind: String = \"campfire\"` (`\"campfire\"` or `\"moon_shrine\"`)\n  - `var label: String = \"Rest & Save\"`\n  - `var is_player_near: bool = false`\n  - `var _player: Node2D = null`\n  - `var _arena: Node2D = null`\n  - `var _time: float = 0.0`\n- `func setup(arena: Node2D, player: Node2D, pos: Vector2, p_id: String, p_kind: String = \"campfire\", p_label: String = \"Rest & Save\") -> void`: assigns all fields, sets `global_position = pos`, `is_player_near = false`, `queue_redraw()`.\n- `func activate() -> void`: emits `activated.emit(shrine_id, shrine_kind)`.\n- `_process(delta: float)`: advances `_time += delta`. Updates `is_player_near` by comparing `_player.global_position` against `global_position` within `INTERACT_RANGE_X` and `INTERACT_RANGE_Y` (ignoring dead player). If `is_player_near` and (`_arena == null` or not `_arena.has_method(\"is_playing\")` or `_arena.is_playing()`) and `Input.is_action_just_pressed(\"interact\")`: calls `activate()`. Calls `queue_redraw()`.\n- `_draw()`: draws crisp dark-fantasy procedural art with `Color(r, g, b, a)` only: for `campfire`, ring of stones + crossed logs + animated warm orange/gold flickering flame + glow circle; for `moon_shrine`, carved gothic stone pedestal + glowing silver-cyan crescent moon rune + floating arcane sparks. When `is_player_near`, draw a floating dark pill prompt `\"[E] \" + label` above it."
+}

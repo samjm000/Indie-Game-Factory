@@ -1,0 +1,11 @@
+{
+  "id": "job-11-pause-menu",
+  "title": "Create dark-fantasy in-game PauseMenu overlay with Resume, Skill Tree, Save, Sound toggle, and Title",
+  "target_files": [
+    "projects/beastborn/scripts/ui/pause_menu.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_pause_menu.gd",
+  "pass_marker": "PAUSE MENU TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/ui/pause_menu.gd` as a Godot 4.7 GDScript `CanvasLayer`:\n\n- `extends CanvasLayer`\n- Signals:\n  - `signal resume_requested()`\n  - `signal skill_tree_requested()`\n  - `signal save_requested()`\n  - `signal sound_toggled(muted: bool)`\n  - `signal title_requested()`\n\nPublic state:\n- `var is_open: bool = false`\n- `var sound_muted: bool = false`\n\nIn `_ready() -> void`:\n- Set `layer = 32`, `visible = false`.\n- Build a full-screen dimmed backdrop (`ColorRect` `Color(0.03, 0.02, 0.05, 0.72)`) and a centered dark-fantasy modal (`PanelContainer`, ~420x390) with gold border `Color(0.86, 0.68, 0.28, 0.96)` and dark fill `Color(0.08, 0.05, 0.09, 0.96)`.\n- Title label `\"PAUSED\"` (gold, font_size 28), status feedback label `_status_label: Label` (e.g. `\"\"` or `\"Game Saved!\"`), and 5 styled buttons:\n  1. `Resume Game` -> calls `close()` and emits `resume_requested.emit()`\n  2. `Skill Tree  [T]` -> calls `close()` and emits `skill_tree_requested.emit()`\n  3. `Save Progress` -> emits `save_requested.emit()` and sets `_status_label.text = \"Progress Saved!\"`\n  4. `Sound: ON` / `Sound: OFF` (`_sound_btn`) -> toggles `sound_muted`, updates button text, emits `sound_toggled.emit(sound_muted)`\n  5. `Return to Title` -> calls `close()` and emits `title_requested.emit()`\n\nPublic methods:\n- `func open(muted: bool = false) -> void`: sets `sound_muted = muted`, updates `_sound_btn.text`, clears `_status_label.text`, sets `is_open = true`, `visible = true`.\n- `func close() -> void`: sets `is_open = false`, `visible = false`.\n- `func set_status_message(msg: String) -> void`: sets `_status_label.text = msg`.\n- `func trigger_save() -> void`: emits `save_requested.emit()` and sets `_status_label.text = \"Progress Saved!\"`.\n- `func toggle_sound() -> void`: flips `sound_muted`, updates `_sound_btn.text`, emits `sound_toggled.emit(sound_muted)`.\nKeep concise (~125 lines) and strictly typed for Godot 4.7."
+}

@@ -1,0 +1,11 @@
+{
+  "id": "job-18-pause-menu",
+  "title": "Create ESC PauseMenu overlay with Resume, Skill Tree, Save Game, Sound Toggle, and Title",
+  "target_files": [
+    "projects/beastborn/scripts/ui/pause_menu.gd"
+  ],
+  "readonly_files": [],
+  "test_script": "res://tests/test_rpg_ui.gd",
+  "pass_marker": "RPG UI TEST PASSED",
+  "prompt": "Implement `projects/beastborn/scripts/ui/pause_menu.gd` as a standalone Godot 4.7 CanvasLayer UI:\n\n- `extends CanvasLayer`\n- `signal resume_requested()`\n- `signal skill_tree_requested()`\n- `signal save_requested()`\n- `signal sound_toggled(enabled: bool)`\n- `signal return_to_title_requested()`\n- Member vars: `var _is_open: bool = false`, `var _sound_enabled: bool = true`, `var _sound_btn: Button = null`, `var _status_lbl: Label = null`.\n- `_ready()`: set `layer = 25`, `visible = false`, build a dark translucent backdrop (`Color(0.03, 0.02, 0.04, 0.72)`) and centered gothic frame (`420x390` with antique-gold border) titled `\"PAUSED\"` with 5 buttons: `Resume`, `Skill Tree [T]`, `Save Game`, `Sound: ON` (`_sound_btn`), `Return to Title`, plus `_status_lbl` below for save confirmation. Connect each button to its signal (`_sound_btn` toggles `_sound_enabled`, updates text, emits `sound_toggled.emit(_sound_enabled)`). Use `Color(r, g, b, a)` only.\n- `func is_open() -> bool`: return `_is_open`.\n- `func open_menu(sound_on: bool = true) -> void`: `_sound_enabled = sound_on`, update `_sound_btn.text = \"Sound: ON\" if _sound_enabled else \"Sound: OFF\"`, `_status_lbl.text = \"\"`, `_is_open = true`, `visible = true`.\n- `func close_menu() -> void`: `_is_open = false`, `visible = false`.\n- `func set_status(msg: String) -> void`: if `_status_lbl != null`: `_status_lbl.text = msg`."
+}
