@@ -710,7 +710,7 @@ func _build_title_overlay(parent: Control) -> void:
 	vbox.add_child(title_desc_label)
 
 	var controls := Label.new()
-	controls.text = "WASD/Arrows: Move   |   LMB / J: 3-Hit Combo   |   RMB / U: Power Move   |   Space: Jump   |   E: Doors"
+	controls.text = "WASD/Arrows: Move   |   LMB / J: 4-Hit Combo   |   RMB / U: Ground Strike   |   Space: Jump   |   E: Doors"
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	controls.add_theme_font_size_override("font_size", 12)
 	controls.add_theme_color_override("font_color", Color("e6dcc8"))
@@ -778,7 +778,7 @@ func _build_options_overlay(parent: Control) -> void:
 	vbox.add_child(sound_toggle_button)
 
 	var ctrl_info := Label.new()
-	ctrl_info.text = "Move / Aim: WASD, Arrows, or Mouse\n3-Hit Sword Combo: Left-Click or J\nPower Cleave: Right-Click or U\nJump: Space or K   ·   Open Doors: E\nRestart (on End Screen): R or Enter"
+	ctrl_info.text = "Move / Aim: WASD, Arrows, or Mouse\n4-Hit Sword Combo (finisher slams the floor): Left-Click or J\nGround Strike: Right-Click or U\nJump: Space or K   ·   Open Doors: E\nRestart (on End Screen): R or Enter"
 	ctrl_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ctrl_info.add_theme_font_size_override("font_size", 15)
 	ctrl_info.add_theme_color_override("font_color", Color("ede3d2"))

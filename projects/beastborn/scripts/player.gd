@@ -4,6 +4,7 @@ signal health_changed(current_health: int, max_health: int)
 signal damaged(amount: int, current_health: int, max_health: int)
 signal died()
 signal attack_started()
+signal attack_impact(combo_step: int, is_heavy: bool)
 signal combo_attack_started(combo_step: int, is_heavy: bool)
 signal attack_hit(target: Node2D, amount: int)
 signal jumped()
@@ -30,61 +31,77 @@ const BEAST_ATTACK_RANGE := 114.0
 const ATTACK_DEPTH_TOLERANCE := 40.0
 const ATTACK_REAR_OVERLAP := 14.0
 
-# 3-hit light combo specs (accelerating lunge & escalating reach/damage)
+# 4-technique sword combo. Each step plays a different clip from player_sprite_rig.gd; the hit window
+# (active_start..active_end, seconds) is placed on that clip's impact frames.
+#   0 overhead cleave -> 1 backhand sweep -> 2 lunging thrust -> 3 floor-slam finisher
+# "rear" lets a technique reach behind the hero (the slam's shockwave).
 const COMBO_SPECS := [
 	{
-		"name": "slash_1",
-		"duration": 0.21,
-		"active_start": 0.04,
-		"active_end": 0.14,
+		"name": "slash_overhead",
+		"duration": 0.36,
+		"active_start": 0.14,
+		"active_end": 0.23,
 		"damage": 22,
-		"range": 96.0,
-		"depth": 38.0,
-		"lunge": 180.0,
+		"range": 100.0,
+		"depth": 40.0,
+		"lunge": 150.0,
 		"knockback": 185.0,
 		"cooldown": 0.17,
 	},
 	{
-		"name": "slash_2",
-		"duration": 0.22,
-		"active_start": 0.04,
-		"active_end": 0.15,
+		"name": "slash_backhand",
+		"duration": 0.34,
+		"active_start": 0.17,
+		"active_end": 0.30,
 		"damage": 26,
-		"range": 102.0,
-		"depth": 42.0,
-		"lunge": 220.0,
+		"range": 108.0,
+		"depth": 44.0,
+		"lunge": 200.0,
 		"knockback": 215.0,
 		"cooldown": 0.18,
 	},
 	{
-		"name": "slash_3",
-		"duration": 0.30,
-		"active_start": 0.07,
-		"active_end": 0.21,
-		"damage": 38,
-		"range": 116.0,
-		"depth": 46.0,
+		"name": "thrust",
+		"duration": 0.40,
+		"active_start": 0.20,
+		"active_end": 0.30,
+		"damage": 30,
+		"range": 130.0,
+		"depth": 34.0,
 		"lunge": 300.0,
-		"knockback": 310.0,
-		"cooldown": 0.30,
+		"knockback": 250.0,
+		"cooldown": 0.20,
+	},
+	{
+		"name": "ground_slam",
+		"duration": 0.86,
+		"active_start": 0.32,
+		"active_end": 0.52,
+		"damage": 52,
+		"range": 132.0,
+		"depth": 72.0,
+		"rear": 70.0,
+		"lunge": 90.0,
+		"knockback": 380.0,
+		"cooldown": 0.45,
 	},
 ]
 
-# Power Move (U or Right-Click): explosive lunging heavy cleave
+# Power Move (U or Right-Click): floor strike that throws a shockwave down the lane
 const HEAVY_SPEC := {
-	"name": "power_cleave",
-	"duration": 0.38,
-	"active_start": 0.11,
-	"active_end": 0.27,
+	"name": "ground_wave",
+	"duration": 0.78,
+	"active_start": 0.26,
+	"active_end": 0.48,
 	"damage": 48,
-	"range": 128.0,
-	"depth": 54.0,
-	"lunge": 380.0,
+	"range": 150.0,
+	"depth": 60.0,
+	"lunge": 280.0,
 	"knockback": 360.0,
 	"cooldown": 1.25,
 }
 
-const ATTACK_COMBO_WINDOW := 0.58
+const ATTACK_COMBO_WINDOW := 0.85
 const INVULNERABILITY_DURATION := 0.65
 const KNOCKBACK_DECAY := 940.0
 
@@ -126,6 +143,7 @@ var knockback_velocity := Vector2.ZERO
 var _move_velocity := Vector2.ZERO
 var _lunge_dir := Vector2.RIGHT
 var _queued_attack := ""
+var _impact_emitted := false
 var _hit_targets: Dictionary = {}
 var _footstep_timer := 0.0
 var _combo_timer := 0.0
@@ -235,6 +253,9 @@ func _physics_process(delta: float) -> void:
 
 	if is_attacking:
 		attack_elapsed += delta
+		if attack_elapsed >= current_attack_active_start and not _impact_emitted:
+			_impact_emitted = true
+			attack_impact.emit(combo_step, is_heavy_attack)
 		if attack_elapsed >= current_attack_active_start and attack_elapsed <= current_attack_active_end:
 			_apply_attack_hits()
 		if attack_elapsed >= current_attack_duration:
@@ -315,6 +336,7 @@ func _begin_swing(spec: Dictionary, heavy: bool, aim_at_mouse: bool) -> void:
 	is_attacking = true
 	is_heavy_attack = heavy
 	attack_elapsed = 0.0
+	_impact_emitted = false
 	current_attack_duration = float(spec["duration"])
 	current_attack_active_start = float(spec["active_start"])
 	current_attack_active_end = float(spec["active_end"])
@@ -496,6 +518,12 @@ func get_attack_range() -> float:
 	return base * 1.14 if is_beast_mode else base
 
 
+func get_attack_rear() -> float:
+	if is_heavy_attack:
+		return ATTACK_REAR_OVERLAP
+	return maxf(float(COMBO_SPECS[combo_step].get("rear", ATTACK_REAR_OVERLAP)), ATTACK_REAR_OVERLAP)
+
+
 func get_attack_depth() -> float:
 	return float(HEAVY_SPEC["depth"]) if is_heavy_attack else float(COMBO_SPECS[combo_step]["depth"])
 
@@ -511,7 +539,7 @@ func is_target_in_attack_range(target: Node2D) -> bool:
 	var delta_pos: Vector2 = target.global_position - global_position
 	var forward_dist: float = delta_pos.x * facing
 	var depth_dist: float = absf(delta_pos.y)
-	return forward_dist >= -ATTACK_REAR_OVERLAP and forward_dist <= get_attack_range() and depth_dist <= get_attack_depth()
+	return forward_dist >= -get_attack_rear() and forward_dist <= get_attack_range() and depth_dist <= get_attack_depth()
 
 
 func _is_arena_playing() -> bool:
