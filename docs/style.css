@@ -1,0 +1,208 @@
+:root {
+  color-scheme: dark;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+  color: #fff6e9;
+  background: #161329;
+  --cream: #fff6e9;
+  --muted: #d3c9dd;
+  --gold: #ffc675;
+  --mint: #a8efc9;
+  --brand-lime: #b4e35d;
+  --brand-font: "Century Gothic", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+html { scroll-behavior: smooth; }
+a { color: inherit; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 5px; }
+.skip-link { position: fixed; z-index: 9; top: 12px; left: 12px; padding: .7rem 1rem; background: #161329; transform: translateY(-160%); }
+.skip-link:focus { transform: none; }
+.site-header { background: #161329; border-bottom: 1px solid #ffffff20; }
+.header-inner, .site-footer { max-width: 84rem; margin-inline: auto; padding: .75rem clamp(1rem, 5vw, 4.8rem); display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+.wordmark { display: inline-flex; gap: .65rem; align-items: center; flex-shrink: 0; text-decoration: none; }
+.brand-emblem {
+  width: 2.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url("assets/stellax-games-logo.png") center 11% / 163% no-repeat;
+  box-shadow: 0 0 0 1px #a4deed34, 0 0 1.25rem #53b0fd27;
+}
+.brand-name, .studio-hero h1 {
+  font-family: var(--brand-font);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.brand-name { color: #fff; font-size: .94rem; letter-spacing: .12em; white-space: nowrap; }
+.brand-name span { color: var(--brand-lime); }
+nav { display: flex; gap: clamp(.75rem, 3vw, 2.25rem); }
+nav a { color: var(--muted); text-decoration: none; font-weight: bold; font-size: .9rem; }
+nav a:hover { color: var(--gold); }
+[data-parallax] { translate: 0 var(--parallax-y, 0px); }
+.studio-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: min(48rem, 86svh);
+  padding: clamp(5.5rem, 12vw, 10rem) 1rem;
+  text-align: center;
+}
+.studio-worlds, .studio-hero::after { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.studio-hero::after {
+  content: "";
+  background: radial-gradient(ellipse at center, #141224e8 6%, #141224ba 43%, #14122435 85%),
+    linear-gradient(0deg, #161329 1%, transparent 38%, transparent 72%, #161329b0);
+}
+.studio-world { position: absolute; inset-block: -15%; width: 65%; height: 130%; object-fit: cover; }
+.studio-island { inset-inline: 0; width: 100%; object-position: 58% 50%; }
+.hero-content { width: min(76rem, 100%); }
+.eyebrow { font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 900; margin: 0; }
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; margin: 0; }
+h1 { font-size: clamp(3.6rem, 10vw, 8.6rem); line-height: .83; letter-spacing: -.07em; margin-block: 1.25rem 1.6rem; text-shadow: 0 7px 38px #151025b0; }
+h1 em { font-weight: inherit; color: var(--gold); }
+.hero-lede { max-width: 28rem; margin: 0 auto 1.65rem; color: #fff1e1; font-size: clamp(1rem, 2vw, 1.19rem); line-height: 1.55; }
+.button { display: inline-block; padding: .82rem 1.4rem; background: var(--gold); color: #21162c; border: 1px solid var(--gold); border-radius: .35rem; font-weight: 900; text-decoration: none; box-shadow: 0 5px 0 #94633e; }
+.button:hover { background: #ffdc9d; }
+.games { max-width: 78rem; margin-inline: auto; padding: clamp(2.5rem, 6vw, 5.5rem) clamp(1rem, 5vw, 4rem) clamp(3rem, 7vw, 6rem); }
+.section-heading { text-align: center; margin-bottom: clamp(1.6rem, 4vw, 3rem); }
+.section-heading .eyebrow { color: var(--gold); }
+.spark { margin-right: .32rem; }
+h2 { font-size: clamp(2.8rem, 7vw, 5.3rem); letter-spacing: -.055em; line-height: 1; margin-top: .47rem; }
+.game-grid { display: grid; gap: clamp(1.5rem, 4vw, 3.5rem); }
+.game { overflow: hidden; border: 1px solid #ffffff29; border-radius: 1.1rem; background: #251b35; scroll-margin-top: 1.25rem; }
+.game-day { background: #162d34; }
+.game-art { aspect-ratio: 2 / 1; position: relative; overflow: hidden; border-bottom: 1px solid #ffffff2a; }
+.game-art img { display: block; width: 100%; height: 100%; }
+.game-banner {
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  min-height: clamp(19rem, 45vw, 34rem);
+  aspect-ratio: auto;
+  padding: clamp(1.2rem, 5vw, 4rem);
+  background: #293543;
+}
+.game-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #151221ba, transparent 78%), linear-gradient(0deg, #141322ed, transparent 68%);
+}
+.game-banner .banner-image { position: absolute; inset: -15% 0; z-index: -2; height: 130%; object-fit: cover; }
+.beastborne-banner .banner-image { object-position: 54% 48%; }
+.fellwell-banner .banner-image { object-position: 54% 55%; }
+.banner-caption { position: relative; z-index: 1; text-shadow: 0 .2rem 1rem #10121c; }
+.banner-caption .eyebrow { color: var(--gold); }
+.fellwell-banner .eyebrow { color: var(--mint); }
+.banner-caption h3 { font-size: clamp(2.7rem, 7vw, 6.5rem); }
+.standing-duo { position: relative; isolation: isolate; }
+.standing-duo::before { content: ""; position: absolute; z-index: -1; left: 27%; right: 22%; bottom: 0; height: 4%; border-radius: 50%; background: #19160db0; filter: blur(.38rem); }
+.standing-duo img { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 98%; }
+.game-banner .banner-duo { position: absolute; right: clamp(.6rem, 6vw, 5rem); bottom: 8%; width: auto; aspect-ratio: 2 / 3; height: 77%; }
+.game-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.35rem; margin-top: 1.25rem; }
+.character-link { color: var(--mint); text-underline-offset: .25em; }
+.studio-hero h1 {
+  color: #fff;
+  font-size: clamp(2.75rem, 10.4vw, 9.3rem);
+  letter-spacing: .085em;
+  line-height: .98;
+  margin: 0 0 clamp(1.25rem, 3vw, 2.3rem);
+}
+.studio-hero h1 span {
+  display: block;
+  margin-top: .35em;
+  color: var(--brand-lime);
+  font-size: .37em;
+  letter-spacing: .36em;
+  line-height: 1.2;
+  padding-left: .36em;
+}
+.studio-intro { font-size: clamp(1.1rem, 2.35vw, 1.75rem); font-weight: 700; margin: 0 0 .75rem; color: var(--cream); }
+.studio-hero .hero-lede { max-width: 32rem; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 1.5rem; }
+.hero-secondary { color: var(--cream); font-weight: 700; text-underline-offset: .25em; }
+.beastborne-banner { min-height: clamp(15rem, 32vw, 24rem); }
+.concept-gallery { margin-top: 1.45rem; }
+.concept-gallery h4 { margin: 0 0 .7rem; color: var(--gold); }
+.concept-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.concept-grid figure { margin: 0; }
+.concept-grid a { display: block; }
+.concept-grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .35rem; }
+.game-body { padding: clamp(1.25rem, 3vw, 2.25rem); }
+.game-genre { color: var(--gold); }
+.game-day .game-genre { color: var(--mint); }
+h3 { font-size: clamp(2.3rem, 4.5vw, 4.3rem); line-height: 1; letter-spacing: -.055em; margin-top: .54rem; }
+.game-body p:not(.eyebrow) { color: var(--muted); line-height: 1.66; margin: .85rem 0 0; }
+.game-body p.game-hook { color: var(--cream); font-weight: bold; }
+details { margin-top: 1.2rem; border-top: 1px solid #ffffff2c; padding-top: 1rem; }
+summary { color: var(--gold); font-weight: bold; cursor: pointer; }
+.game-day summary { color: var(--mint); }
+.site-footer { max-width: none; border-top: 1px solid #ffffff20; background: #110f20; }
+.site-footer small { color: var(--muted); }
+@media (max-width: 44rem) {
+  .studio-hero { min-height: 33rem; }
+  .studio-hero::after { background: radial-gradient(ellipse at center, #141224ec 13%, #141224ad 60%, #14122463), linear-gradient(0deg, #161329, transparent 40%); }
+  .banner-caption { max-width: 76%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .standing-duo.is-in-view img { animation: settle-stance 2.2s ease-in-out 2; }
+}
+@keyframes settle-stance {
+  0%, 100% { transform: none; }
+  50% { transform: rotate(-.7deg) scaleY(1.012); }
+}
+@media (max-width: 27rem) {
+  .header-inner { flex-wrap: wrap; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  [data-parallax] { translate: none; }
+}
+
+.game-day .game-actions { justify-content: center; }
+.button.fellwell-explore {
+  padding: 1rem clamp(1.35rem, 4vw, 2.9rem);
+  border-color: #ffe5ae;
+  border-radius: 100vmax;
+  background: linear-gradient(120deg, #f4bd69, #ffdf9d 54%, #f7c975);
+  box-shadow: 0 5px 0 #965823, 0 8px 22px #e7a84b36;
+  color: #211a14;
+  font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+  text-align: center;
+}
+.button.fellwell-explore:hover { background: #ffedbc; }
+.concept-grid .rpg-concept img { aspect-ratio: 1; }
+
+.scene-effect { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.scene-effect span { position: absolute; opacity: 0; }
+
+.tour-hero .tour-heading { position: relative; z-index: 1; }
+
+.embers-effect span {
+  left: 74%;
+  bottom: 12%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffd695;
+  box-shadow: -1.6rem -1.4rem 1px #ff9d4d, 1rem -2.9rem #ffcb71, 2.7rem .85rem 2px #e97d3d, -3rem -.2rem #ffbd69;
+}
+.embers-effect span:last-child { left: 83%; bottom: 22%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .embers-effect.is-in-view span { animation: rising-embers 3.6s ease-out both; }
+  .embers-effect.is-in-view span:last-child { animation-delay: .65s; }
+}
+@keyframes rising-embers {
+  0% { opacity: 0; transform: translateY(0); }
+  32% { opacity: .93; }
+  100% { opacity: 0; transform: translate(1rem, -5rem); }
+}
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.featured-title { aspect-ratio: auto; }
+.featured-title a { display: block; }
+.featured-title img { display: block; width: 100%; height: auto; }
+.featured-title a:focus-visible { outline-offset: -5px; }

@@ -1,6 +1,16 @@
 # Approved backlog — v0.1
 Read AGENTS.md and GAME_DESIGN.md. Implement sequentially on dev/beastborn-v01 from master. Verify and commit each task locally; ask before push. Use projects/beastborn/ as Godot project. Avoid overengineering.
 
+## Active assignment for Cline
+
+Current checkpoint: Task 1 is committed as `0c3cab9`. Task 2 player and arena changes are implemented and passed scripted movement and camera checks in Godot, including a rendered run. Run `./tools/Start-BeastbornBuild.ps1 -ActProvider Claude -StartTask 2` from a terminal with Git index write access to verify and commit the five Task 2 paths listed in PROGRESS.md and continue the backlog.
+
+Use one numbered step per Cline handoff and verify the resulting files before starting the next step. On this workstation, the verified Godot console executable is `C:\Users\samjm\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
+
+For Task 2, attach the arena script to the main scene and place a player and Camera2D in it. Give the player a visible silhouette and shadow, and add a street with landmarks that make horizontal scrolling apparent. Drive movement with the configured actions and keep the player’s ground position inside the depth band throughout a jump. Move only the player visual vertically for the jump and use the ground position for sorting. Keep the camera’s vertical position fixed and clamp the horizontal view to the street edges. Before starting combat, check four-direction movement, both horizontal and depth bounds, jumping while walking in depth, and scrolling to both street ends. Record any checks that remain blocked.
+
+## Backlog
+
 1. Bootstrap: Godot 4 standard project, project.godot, main scene, 1280x720 viewport, input map, .gitignore for .godot/, builds and temporary files. Check Godot executable with Get-Command godot* or user-provided path. If absent, request user install; source work can proceed but tests must be marked blocked. Run headless editor import and quit; record exact command and exit code.
 2. Player and arena: separate player.gd, arena/main script. Depth band y=420–620, x bounded to level. Normalize directional movement; face direction, fake jump height separate from ground position, depth sort actors by feet, camera horizontal follow within level bounds. Procedural background and small readable placeholder characters. Acceptance: movement in four directions, no escape from bounds, jump returns to ground, camera scrolls.
 3. Combat: attack state with cooldown and one damage per target per swing, facing and depth checks, knockback, invulnerability window, health and death. Enemy approaches player and telegraphs melee before striking; simple brute variant. Acceptance: out-of-range attacks miss, valid attacks damage once, enemy can damage player, dead actors cannot attack.
